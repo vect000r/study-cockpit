@@ -261,3 +261,11 @@ select:focus-visible,
   align-items: center;
   margin-bottom: 0.5rem;
 }
+
+.chat-split { display: flex; gap: 1rem; align-items: flex-start; }
+.chat-split .chat { flex: 1; min-width: 0; }
+.source-pane { flex: 1; min-width: 0; max-height: 85vh; overflow: auto; }
+.source-pane header, .viewer-controls { display: flex; gap: 0.5rem; align-items: center; }
+.markdown-view { white-space: pre-wrap; }
+.pdf-page { margin: 0 auto 0.5rem; background: #fff; }
+.highlight-box { background: rgba(255, 220, 0, 0.35); }

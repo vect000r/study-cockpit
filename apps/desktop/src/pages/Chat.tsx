@@ -5,6 +5,7 @@ import { z } from "zod";
 import Composer from "../components/chat/Composer";
 import MessageList, { type Turn } from "../components/chat/MessageList";
 import ScopeToggle from "../components/chat/ScopeToggle";
+import SourcePane from "../components/viewer/SourcePane";
 import { ApiError, api } from "../lib/api";
 import { useCourse } from "../lib/course";
 import {
@@ -91,7 +92,8 @@ export default function Chat() {
       );
     } catch (error) {
       const busy = error instanceof ApiError && error.status === 409;
-      update(id, { errorCode: busy ? "busy" : "network" });
+      const aborted = error instanceof DOMException && error.name === "AbortError";
+      update(id, { errorCode: aborted ? "cancelled" : busy ? "busy" : "network" });
     } finally {
       setRunning(false);
     }
@@ -107,22 +109,22 @@ export default function Chat() {
   }
 
   return (
-    <section className="chat">
-      <h1>Chat</h1>
-      <ScopeToggle everything={everything} course={course} onChange={setChosen} />
-      {turns.length === 0 && <p className="empty">Ask questions about your sources here.</p>}
-      <MessageList turns={turns} errorText={errorText} onOpenCitation={setOpened} />
+    <div className="chat-split">
+      <section className="chat">
+        <h1>Chat</h1>
+        <ScopeToggle everything={everything} course={course} onChange={setChosen} />
+        {turns.length === 0 && <p className="empty">Ask questions about your sources here.</p>}
+        <MessageList turns={turns} errorText={errorText} onOpenCitation={setOpened} />
+        <Composer
+          running={running}
+          disabled={!everything && !course}
+          onSend={(message) => void send(message)}
+          onCancel={() => void cancel()}
+        />
+      </section>
       {opened && (
-        <blockquote role="status" className="quote-popover">
-          {opened.quote}
-        </blockquote>
+        <SourcePane key={`${opened.chunk_id}:${opened.quote}`} citation={opened} onClose={() => setOpened(null)} />
       )}
-      <Composer
-        running={running}
-        disabled={!everything && !course}
-        onSend={(message) => void send(message)}
-        onCancel={() => void cancel()}
-      />
-    </section>
+    </div>
   );
 }
