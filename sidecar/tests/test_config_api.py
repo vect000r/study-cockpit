@@ -51,3 +51,10 @@ def test_courses_api(api: TestClient, auth: dict[str, str], tmp_path: Path) -> N
         assert api.post("/courses", headers=auth, json={"name": name}).status_code == 422
     assert [item["title"] for item in api.get("/courses", headers=auth).json()] == ["Algebra"]
     assert (vault / "Courses" / "Algebra" / "Sources").is_dir()
+
+
+def test_put_keeps_stored_study_calendar_id(api: TestClient, data_dir: Path, auth) -> None:
+    ConfigStore(data_dir).save(Config(study_calendar_id="stored"))
+    api.put("/config", json={"courses_dir": "Courses"}, headers=auth)
+    api.put("/config", json={"courses_dir": "Courses", "study_calendar_id": "other"}, headers=auth)
+    assert api.get("/config", headers=auth).json()["study_calendar_id"] == "stored"

@@ -218,4 +218,58 @@ describe("Repos", () => {
       "Sign in to gh",
     );
   });
+
+  it("falls back to no CI for an unknown conclusion", async () => {
+    apiGet.mockImplementation(
+      (path: string, schema: { parse: (v: unknown) => unknown }) =>
+        Promise.resolve(
+          schema.parse(
+            path.startsWith("/repos")
+              ? [{ ...linkedRepo, ci: "cancelled" }]
+              : [],
+          ),
+        ),
+    );
+    renderRepos();
+    expect(await screen.findByText("No CI")).toBeTruthy();
+  });
+
+  it("says when refresh or unlink fails", async () => {
+    apiGet.mockImplementation((path: string) =>
+      path.includes("refresh=true")
+        ? Promise.reject(new Error("x"))
+        : answer(path),
+    );
+    apiDelete.mockRejectedValue(new Error("x"));
+    renderRepos();
+    await screen.findByRole("link", { name: "me/fizyka-projekt" });
+    await userEvent.click(screen.getByRole("button", { name: "Refresh" }));
+    expect(
+      await screen.findByText("Could not refresh the repositories."),
+    ).toBeTruthy();
+    await userEvent.click(screen.getByRole("button", { name: "Unlink" }));
+    await userEvent.click(
+      screen.getByRole("button", { name: "Confirm unlink" }),
+    );
+    expect(
+      await screen.findByText("Could not unlink the repository."),
+    ).toBeTruthy();
+  });
+
+  it("shows why linking failed", async () => {
+    apiGet.mockImplementation((path: string) => answer(path));
+    apiPost.mockRejectedValue(new ApiError(422, "Invalid repository name"));
+    renderRepos();
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Link a repository" }),
+    );
+    await userEvent.click(
+      await screen.findByRole("button", { name: "me/alpha" }),
+    );
+    expect(
+      await screen.findByText(
+        "Could not link the repository: that is not a valid owner/name.",
+      ),
+    ).toBeTruthy();
+  });
 });

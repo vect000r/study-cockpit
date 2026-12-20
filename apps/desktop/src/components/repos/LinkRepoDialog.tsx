@@ -11,6 +11,18 @@ interface Props {
   onClose: () => void;
 }
 
+const LINK_REASONS: Record<string, string> = {
+  "Invalid repository name": "that is not a valid owner/name.",
+  "Unknown course": "the course no longer exists.",
+  "Vault is not configured": "no vault is selected.",
+};
+
+function linkReason(error: unknown): string {
+  return error instanceof ApiError
+    ? (LINK_REASONS[error.code] ?? `the app answered ${error.code}.`)
+    : "the app did not answer.";
+}
+
 export default function LinkRepoDialog({
   course,
   linked,
@@ -104,7 +116,9 @@ export default function LinkRepoDialog({
           Link
         </button>
       </form>
-      {link.isError && <p role="alert">Could not link the repository.</p>}
+      {link.isError && (
+        <p role="alert">{`Could not link the repository: ${linkReason(link.error)}`}</p>
+      )}
       <button type="button" onClick={onClose}>
         Close
       </button>
