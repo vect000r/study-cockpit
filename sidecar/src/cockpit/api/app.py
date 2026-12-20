@@ -8,8 +8,10 @@ from fastapi.responses import JSONResponse
 
 from cockpit import __version__
 from cockpit.api import health
-from cockpit.api.routes import cards, config, courses, ingest, search, setup, sources
+from cockpit.api.routes import cards, chat, config, courses, ingest, search, setup, sources
 from cockpit.api.security import ALLOWED_ORIGINS, HostGuard, TokenGuard, allowed_hosts
+from cockpit.chat.service import ChatService
+from cockpit.chat.state import ChatStore
 from cockpit.config.store import ConfigStore
 from cockpit.index.chunker import make_hybrid_chunker
 from cockpit.index.embedder import Embedder, QwenEmbedder
@@ -18,6 +20,8 @@ from cockpit.ingest.convert import convert
 from cockpit.ingest.jobs import JobQueue
 from cockpit.ingest.models import IngestError, IngestResult
 from cockpit.ingest.worker import DEFAULT_CONVERTER
+from cockpit.llm.backend import ChatBackend
+from cockpit.llm.claude_cli import ClaudeCliBackend, RunLimiter
 from cockpit.settings import Settings
 
 
@@ -28,6 +32,7 @@ def create_app(
     converter: str = DEFAULT_CONVERTER,
     embedder_factory: Callable[[str], Embedder] | None = None,
     chunker_factory: Callable[[str], object] | None = None,
+    backend_factory: Callable[[], ChatBackend] | None = None,
 ) -> FastAPI:
     settings = settings or Settings()
     app = FastAPI(
@@ -69,6 +74,16 @@ def create_app(
         or (lambda model: make_hybrid_chunker(model, settings.chunk_max_tokens, models_dir)),
     )
     app.state.jobs = JobQueue(run_ingest, app.state.index.on_ingest_done)
+    limiter = RunLimiter(settings.chat_runs_per_hour)
+
+    def vault_now() -> Path | None:
+        return app.state.store.load().vault_path or settings.vault_path
+
+    app.state.chat = ChatService(
+        app.state.index,
+        backend_factory or (lambda: ClaudeCliBackend(settings, vault_now, limiter)),
+        ChatStore(settings.data_dir),
+    )
     app.include_router(health.router)
     app.include_router(config.router)
     app.include_router(courses.router)
@@ -77,6 +92,7 @@ def create_app(
     app.include_router(sources.router)
     app.include_router(search.router)
     app.include_router(cards.router)
+    app.include_router(chat.router)
 
     @app.exception_handler(Exception)
     async def hide_error(_request: Request, _error: Exception) -> JSONResponse:
