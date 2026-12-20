@@ -56,7 +56,12 @@ def split_line(line: str) -> list[str]:
     return [part for part in parts if part.strip()]
 
 
-def parse_answer(reply: str) -> ParsedAnswer:
+def tidy(text: str) -> str:
+    return re.sub(r"\s+([.,;:!?])", r"\1", re.sub(r"\s+", " ", text)).strip()
+
+
+def parse_answer(raw_reply: str) -> ParsedAnswer:
+    reply = raw_reply.replace("\x00", "")
     if reply.strip() == NO_SUPPORT:
         return ParsedAnswer(sentences=[], no_support=True)
     markers: list[Marker] = []
@@ -74,7 +79,7 @@ def parse_answer(reply: str) -> ParsedAnswer:
                 previous.markers.extend(markers[int(n)] for n in SLOT.findall(lead.group()))
                 part = part[lead.end() :]
             found = [markers[int(number)] for number in SLOT.findall(part)]
-            text = SLOT.sub("", part).strip()
+            text = tidy(SLOT.sub("", part))
             if text:
                 previous = Sentence(text=text, markers=found)
                 sentences.append(previous)
