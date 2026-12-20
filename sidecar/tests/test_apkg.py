@@ -110,3 +110,24 @@ def test_sync_route_reports_and_remembers_the_time(
     done = api.post("/anki/sync", headers=auth, json={"course": "Fizyka"})
     assert done.status_code == 200 and done.json()["added"] == 1 and done.json()["synced_at"]
     assert "Fizyka" in json.loads((tmp_path / "data" / "anki_sync.json").read_text())
+
+
+@respx.mock
+def test_status_is_empty_until_a_sync_then_shows_the_time(api: TestClient, auth: dict) -> None:
+    before = api.get("/anki/status", headers=auth, params={"course": "Fizyka"})
+    assert before.status_code == 200 and before.json() == {"synced_at": None}
+    respx.post(ANKI_URL).mock(
+        side_effect=lambda request: httpx.Response(
+            200,
+            json={
+                "result": {"version": 6, "addNotes": [1]}.get(
+                    json.loads(request.content)["action"], []
+                ),
+                "error": None,
+            },
+        )
+    )
+    done = api.post("/anki/sync", headers=auth, json={"course": "Fizyka"})
+    after = api.get("/anki/status", headers=auth, params={"course": "Fizyka"})
+    assert after.json() == {"synced_at": done.json()["synced_at"]}
+    assert api.get("/anki/status", headers=auth, params={"course": "Nope"}).status_code == 404

@@ -142,6 +142,8 @@ export const cardRecordSchema = z.object({
     .nullable(),
 });
 
+export const ankiStatusSchema = z.object({ synced_at: z.string().nullable() });
+
 export const acceptedSchema = z.object({
   added: z.array(cardRecordSchema),
   rejected: z.array(rejectedSchema),
