@@ -25,3 +25,4 @@ class Settings(BaseSettings):
     chunk_max_tokens: int = 512
     pack_target_chars: int = 1200
     pack_overlap_blocks: int = 1
+    watch_debounce: float = 2.0

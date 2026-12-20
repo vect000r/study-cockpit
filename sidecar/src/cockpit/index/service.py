@@ -7,10 +7,11 @@ from pydantic import BaseModel
 from cockpit.config.store import Config
 from cockpit.index.embedder import Embedder
 from cockpit.index.indexer import Indexer
-from cockpit.index.notes import note_items
-from cockpit.index.schema import Meta
+from cockpit.index.notes import is_note_path, note_doc_id, note_item, note_items
+from cockpit.index.schema import NOTE, Meta, quote
 from cockpit.index.sources import source_item, source_items
 from cockpit.index.store import IndexStore, index_dir
+from cockpit.index.watcher import VaultWatcher
 from cockpit.ingest.models import IngestResult
 from cockpit.settings import Settings
 
@@ -40,6 +41,7 @@ class IndexService:
         self.chunker_factory = chunker_factory
         self.lock = threading.RLock()
         self.write_lock = threading.Lock()
+        self.watcher: VaultWatcher | None = None
         self.opened: tuple[tuple[Path, str], IndexStore, Embedder, object] | None = None
         self.state = "idle"
         self.done = 0
@@ -73,6 +75,53 @@ class IndexService:
         if item is not None:
             with self.write_lock:
                 Indexer(store, embedder).index_document(*item)
+
+    def sync_notes(self) -> None:
+        vault, config = self.vault()
+        store, embedder, _ = self.open()
+        items = note_items(vault, config.courses_dir, self.settings)
+        kept = {record.doc_id for record, _ in items}
+        with self.write_lock:
+            indexer = Indexer(store, embedder)
+            for item in items:
+                indexer.index_document(*item, refresh=False)
+            stale = store.table("documents").search().where(f"kind = {quote(NOTE)}").to_list()
+            for row in stale:
+                if row["doc_id"] not in kept:
+                    indexer.remove_document(row["doc_id"], refresh=False)
+            store.refresh_fts()
+
+    def sync_paths(self, paths: set[Path]) -> None:
+        vault, config = self.vault()
+        store, embedder, _ = self.open()
+        with self.write_lock:
+            indexer = Indexer(store, embedder)
+            for path in sorted(paths):
+                if not is_note_path(path, vault, config.courses_dir):
+                    continue
+                item = note_item(vault, config.courses_dir, path, self.settings)
+                if item is not None:
+                    indexer.index_document(*item, refresh=False)
+                elif not path.exists():
+                    relative = path.relative_to(vault).as_posix()
+                    indexer.remove_document(note_doc_id(relative), refresh=False)
+            store.refresh_fts()
+
+    def start_watching(self) -> bool:
+        try:
+            vault, _ = self.vault()
+        except LookupError:
+            return False
+        if self.watcher is None:
+            self.watcher = VaultWatcher(vault, self.sync_paths, self.settings.watch_debounce)
+            self.watcher.start()
+            threading.Thread(target=self.sync_notes, daemon=True).start()
+        return True
+
+    def stop_watching(self) -> None:
+        if self.watcher is not None:
+            self.watcher.stop()
+            self.watcher = None
 
     def rebuild(self) -> bool:
         vault, config = self.vault()
