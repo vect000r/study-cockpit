@@ -23,6 +23,17 @@ export const modeStateSchema = z.object({
   key_set: z.boolean(),
 });
 
+export const googleStatusSchema = z.object({
+  client_set: z.boolean(),
+  connected: z.boolean(),
+  connecting: z.boolean(),
+  error: z.string().nullable(),
+  scopes: z.array(z.string()),
+  can_write: z.boolean(),
+  can_read: z.boolean(),
+});
+export type GoogleStatus = z.infer<typeof googleStatusSchema>;
+
 export const testResultSchema = z.object({ ok: z.boolean(), code: z.string().nullable() });
 
 export const setupItemSchema = z.object({
