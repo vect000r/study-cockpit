@@ -56,6 +56,8 @@ def test_validation_and_foreign_events(api, auth) -> None:
     connect(app)
     bad_course = {"course": "Nope", "title": "x", "due": "2030-05-01"}
     assert client.post("/deadlines", json=bad_course, headers=auth).status_code == 422
+    empty = {"course": "Physics", "title": " ", "due": "2030-05-01"}
+    assert client.post("/deadlines", json=empty, headers=auth).status_code == 422
     bad_due = {"course": "Physics", "title": "x", "due": "tomorrow"}
     assert client.post("/deadlines", json=bad_due, headers=auth).status_code == 422
     client.post(

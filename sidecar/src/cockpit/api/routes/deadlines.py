@@ -90,6 +90,8 @@ async def read_deadlines(
 async def add_deadline(body: NewDeadline, request: Request) -> Deadline:
     service = service_of(request)
     course = known_course(courses_of(request), body.course)
+    if not body.title.strip():
+        raise HTTPException(status_code=422, detail="invalid_title")
     valid_due(body.due)
     try:
         return await service.create(
