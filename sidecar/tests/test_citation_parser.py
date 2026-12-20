@@ -12,7 +12,7 @@ def test_several_markers_and_mid_sentence_marker():
     parsed = parse_answer('Entropy [[cite:a|"one two three"]] grows [[cite:b|"four five six"]].')
     assert len(parsed.sentences) == 1
     assert [marker.chunk_id for marker in parsed.sentences[0].markers] == ["a", "b"]
-    assert parsed.sentences[0].text == "Entropy  grows ."
+    assert parsed.sentences[0].text == "Entropy grows."
 
 
 def test_escaped_quotes_inside_marker():
@@ -48,3 +48,9 @@ def test_lines_split_headings_and_list_items():
         "- first item",
         "- second item",
     ]
+
+
+def test_nul_bytes_in_reply_cannot_forge_slots():
+    parsed = parse_answer('Claim one. \x000\x00 and more. [[cite:a|"one two three"]]')
+    assert [len(sentence.markers) for sentence in parsed.sentences] == [0, 1]
+    assert "\x00" not in "".join(sentence.text for sentence in parsed.sentences)
