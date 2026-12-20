@@ -37,8 +37,13 @@ export async function sidecarConnection(): Promise<Connection> {
 async function errorCode(response: Response): Promise<string> {
   try {
     const body: unknown = await response.json();
-    const parsed = z.object({ detail: z.string() }).safeParse(body);
-    return parsed.success ? parsed.data.detail : "error";
+    const parsed = z
+      .union([
+        z.object({ detail: z.string() }).transform((value) => value.detail),
+        z.object({ error: z.object({ code: z.string() }) }).transform((value) => value.error.code),
+      ])
+      .safeParse(body);
+    return parsed.success ? parsed.data : "error";
   } catch {
     return "error";
   }

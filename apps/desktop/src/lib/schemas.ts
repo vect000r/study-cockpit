@@ -94,3 +94,48 @@ export const chatEventSchema = z.discriminatedUnion("event", [
 export type Citation = z.infer<typeof citationSchema>;
 export type AnswerResult = z.infer<typeof answerResultSchema>;
 export type ChatEvent = z.infer<typeof chatEventSchema>;
+
+export const proposalSchema = z.object({
+  front: z.string(),
+  back: z.string(),
+  chunk_id: z.string(),
+  quote: z.string(),
+  page: z.number().nullable(),
+  slug: z.string(),
+  title: z.string(),
+  duplicate: z.boolean(),
+});
+
+export const rejectedSchema = z.object({
+  front: z.string(),
+  back: z.string(),
+  chunk_id: z.string(),
+  quote: z.string(),
+  reason: z.string(),
+});
+
+export const generatedSchema = z.object({
+  proposals: z.array(proposalSchema),
+  rejected: z.array(rejectedSchema),
+});
+
+export const cardRecordSchema = z.object({
+  id: z.string().nullable(),
+  course: z.string(),
+  deck: z.string(),
+  front: z.string(),
+  back: z.string(),
+  source: z
+    .object({ slug: z.string(), title: z.string(), page: z.number(), quote: z.string() })
+    .nullable(),
+});
+
+export const acceptedSchema = z.object({
+  added: z.array(cardRecordSchema),
+  rejected: z.array(rejectedSchema),
+});
+
+export type Proposal = z.infer<typeof proposalSchema>;
+export type Rejected = z.infer<typeof rejectedSchema>;
+export type Generated = z.infer<typeof generatedSchema>;
+export type CardRecord = z.infer<typeof cardRecordSchema>;

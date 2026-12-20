@@ -261,3 +261,6 @@ select:focus-visible,
   align-items: center;
   margin-bottom: 0.5rem;
 }
+.proposal { display: grid; gap: 0.5rem; margin-bottom: 0.75rem; list-style: none; }
+.proposal.rejected { opacity: 0.5; }
+.badge { font-size: 0.75rem; border: 1px solid currentColor; border-radius: 0.5rem; padding: 0 0.4rem; }
