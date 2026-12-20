@@ -19,15 +19,15 @@ function initialDue(existing: CalendarDeadline | null): string {
   if (!existing) {
     return "";
   }
-  return existing.all_day ? existing.start : existing.start.slice(0, 16);
+  if (existing.all_day) {
+    return existing.start;
+  }
+  const local = new Date(existing.start);
+  const pad = (value: number) => String(value).padStart(2, "0");
+  return `${local.getFullYear()}-${pad(local.getMonth() + 1)}-${pad(local.getDate())}T${pad(local.getHours())}:${pad(local.getMinutes())}`;
 }
 
-export default function DeadlineDialog({
-  existing,
-  onSave,
-  onClose,
-  busy,
-}: Props) {
+export default function DeadlineDialog({ existing, onSave, onClose, busy }: Props) {
   const [title, setTitle] = useState(existing?.title ?? "");
   const [allDay, setAllDay] = useState(existing?.all_day ?? true);
   const [due, setDue] = useState(initialDue(existing));
@@ -41,18 +41,10 @@ export default function DeadlineDialog({
   }
 
   return (
-    <form
-      role="dialog"
-      aria-label="Deadline"
-      className="dialog"
-      onSubmit={submit}
-    >
+    <form role="dialog" aria-label="Deadline" className="dialog" onSubmit={submit}>
       <label>
         <span>Title</span>
-        <input
-          value={title}
-          onChange={(event) => setTitle(event.target.value)}
-        />
+        <input value={title} onChange={(event) => setTitle(event.target.value)} />
       </label>
       <label>
         <input
