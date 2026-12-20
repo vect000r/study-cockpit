@@ -1,9 +1,12 @@
+from datetime import date, timedelta
 from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
 
 from cockpit.api.app import create_app
+from cockpit.integrations.gcal.deadlines import Deadline
+from cockpit.integrations.gcal.tokens import GoogleError
 from cockpit.settings import Settings
 from cockpit.vault.course_repos import write_repos
 from conftest import PORT, TOKEN
@@ -57,6 +60,52 @@ def test_linked_repo_returns_fixture_status(
     assert len(recorded(log)) == calls
     api.get("/repos", headers=auth, params={"course": "Fizyka", "refresh": "true"})
     assert len(recorded(log)) == calls * 2
+
+
+def stub_deadlines(api: TestClient, monkeypatch: pytest.MonkeyPatch, result) -> None:
+    async def upcoming(*_args, **_kwargs):
+        if isinstance(result, Exception):
+            raise result
+        return result
+
+    monkeypatch.setattr(api.app.state.google, "connected", lambda: True)
+    monkeypatch.setattr(api.app.state.deadlines, "upcoming", upcoming)
+
+
+def test_repo_gets_its_nearest_deadline(
+    api: TestClient, auth: dict, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    install_fake_gh(tmp_path, monkeypatch)
+    today = date.today()
+
+    def row(title: str, days: int) -> Deadline:
+        due = (today + timedelta(days=days)).isoformat()
+        return Deadline(
+            id=title,
+            title=title,
+            course="Fizyka",
+            start=due,
+            all_day=True,
+            link=None,
+            repo_link=None,
+        )
+
+    rows = [row("Other", 1), row("Demo FIZYKA-projekt", 9), row("Fizyka-Projekt final", 20)]
+    stub_deadlines(api, monkeypatch, rows)
+    [entry] = api.get("/repos", headers=auth, params={"course": "Fizyka"}).json()
+    assert entry["deadline"] == {"title": "Demo FIZYKA-projekt", "days_left": 9}
+
+
+def test_deadline_is_omitted_when_google_is_unavailable(
+    api: TestClient, auth: dict, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    install_fake_gh(tmp_path, monkeypatch)
+    [plain] = api.get("/repos", headers=auth, params={"course": "Fizyka"}).json()
+    assert plain["deadline"] is None
+    stub_deadlines(api, monkeypatch, GoogleError("reauthorize"))
+    reply = api.get("/repos", headers=auth, params={"course": "Fizyka"})
+    assert reply.status_code == 200
+    assert reply.json()[0]["deadline"] is None and reply.json()[0]["ci"] == "success"
 
 
 def test_signed_out_gh_is_reported_per_repo_and_for_mine(

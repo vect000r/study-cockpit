@@ -1,9 +1,15 @@
+from datetime import date
 from pathlib import Path
 
 import pytest
 
 from cockpit.integrations.github.gh import GhError, TtlCache, run_gh, valid_repo
-from cockpit.integrations.github.repos import fetch_status, list_mine
+from cockpit.integrations.github.repos import (
+    RepoDeadline,
+    fetch_status,
+    list_mine,
+    nearest_deadline,
+)
 from cockpit.vault.courses import Course
 from gh_fakes import install_fake_gh, recorded
 
@@ -115,3 +121,17 @@ def test_cache_expires_with_a_fake_clock() -> None:
     assert cache.get_or_load("k", load) == 1
     now[0] = 301
     assert cache.get_or_load("k", load) == 2
+
+
+def test_nearest_deadline_ignores_past_and_unrelated_rows() -> None:
+    today = date(2030, 5, 10)
+    rows = [
+        ("Old proj-x", date(2030, 5, 9)),
+        ("Other", date(2030, 5, 11)),
+        ("Later proj-x", date(2030, 5, 20)),
+        ("Today PROJ-X", today),
+    ]
+    assert nearest_deadline("me/proj-x", rows, today) == RepoDeadline(
+        title="Today PROJ-X", days_left=0
+    )
+    assert nearest_deadline("me/missing", rows, today) is None
