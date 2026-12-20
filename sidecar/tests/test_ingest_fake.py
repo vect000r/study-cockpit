@@ -150,7 +150,7 @@ def test_timeout_kills_the_child(vault, tmp_path, monkeypatch):
 
 
 def test_child_errors_become_ingest_errors(vault, settings, tmp_path):
-    with pytest.raises(IngestError, match="model exploded"):
+    with pytest.raises(IngestError, match="RuntimeError"):
         convert(
             make_source(tmp_path, "a.pdf"),
             "Physics",

@@ -20,8 +20,10 @@ def child_main(pipe: Connection, spec: str, settings: Settings, path: Path, ocr:
     try:
         document = load_converter(spec, settings).convert(path, ocr)
         pipe.send(("ok", document.model_dump_json()))
+    except IngestError as error:
+        pipe.send(("error", (error.code, str(error))))
     except Exception as error:
-        pipe.send(("error", f"{type(error).__name__}: {error}"))
+        pipe.send(("error", ("conversion_failed", f"Conversion failed: {type(error).__name__}")))
     finally:
         pipe.close()
 
@@ -38,16 +40,16 @@ def run_in_child(
     sender.close()
     try:
         if not receiver.poll(timeout):
-            raise IngestError(f"Conversion timed out after {timeout:g} s")
+            raise IngestError("timeout", f"Conversion timed out after {timeout:g} s")
         try:
             status, payload = receiver.recv()
         except EOFError as error:
-            raise IngestError("Conversion process ended without a result") from error
+            raise IngestError("no_result", "Conversion process ended without a result") from error
     finally:
         receiver.close()
         if process.is_alive():
             process.kill()
         process.join(KILL_GRACE_SECONDS)
     if status != "ok":
-        raise IngestError(payload)
+        raise IngestError(*payload)
     return RawDocument.model_validate_json(payload)

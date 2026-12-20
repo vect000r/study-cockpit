@@ -1,3 +1,4 @@
+import json
 import re
 from pathlib import Path
 
@@ -17,6 +18,26 @@ class Course(BaseModel):
     repos: list[str] = []
 
 
+def unquote(value: str) -> str:
+    value = value.strip()
+    if len(value) >= 2 and value[0] == value[-1] == '"':
+        try:
+            return str(json.loads(value))
+        except ValueError:
+            return value[1:-1]
+    return value.strip("\"'")
+
+
+def read_front_matter(path: Path) -> dict[str, str | list[str]]:
+    lines: list[str] = []
+    with path.open(encoding="utf-8", newline="") as stream:
+        for line in stream:
+            lines.append(line)
+            if len(lines) > 1 and line.rstrip("\r\n") == "---":
+                break
+    return parse_front_matter("".join(lines))
+
+
 def parse_front_matter(text: str) -> dict[str, str | list[str]]:
     match = FRONT_MATTER.match(text)
     fields: dict[str, str | list[str]] = {}
@@ -24,18 +45,16 @@ def parse_front_matter(text: str) -> dict[str, str | list[str]]:
     for line in match.group(1).splitlines() if match else []:
         item = re.match(r"\s*-\s+(.*)", line)
         if item and key and isinstance(fields.get(key), list):
-            fields[key].append(item.group(1).strip().strip("\"'"))
+            fields[key].append(unquote(item.group(1)))
             continue
         pair = re.match(r"([A-Za-z_]+):\s*(.*)", line)
         if not pair:
             continue
         key, value = pair.group(1), pair.group(2).strip()
         if value.startswith("[") and value.endswith("]"):
-            fields[key] = [
-                part.strip().strip("\"'") for part in value[1:-1].split(",") if part.strip()
-            ]
+            fields[key] = [unquote(part) for part in value[1:-1].split(",") if part.strip()]
         elif value:
-            fields[key] = value.strip("\"'")
+            fields[key] = unquote(value)
         else:
             fields[key] = []
     return fields
