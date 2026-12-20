@@ -82,3 +82,24 @@ def test_status_reports_running_during_rebuild(
             break
         time.sleep(0.2)
     assert api.get("/index/status", headers=auth).json()["documents"] == 3
+
+
+def test_rebuild_indexes_notes(tmp_path: Path) -> None:
+    vault = make_vault(tmp_path)
+    note = vault / "Courses" / "Chemia" / "notatka.md"
+    note.write_text("# Etanol\n\nAlkohol etylowy rozpuszcza tluszcze.", encoding="utf-8")
+    api = TestClient(
+        create_app(TOKEN, PORT, Settings(data_dir=tmp_path / "data")),
+        base_url=f"http://127.0.0.1:{PORT}",
+    )
+    auth = {"Authorization": f"Bearer {TOKEN}"}
+    api.put("/config", headers=auth, json={"vault_path": str(vault)})
+    api.post("/index/rebuild", headers=auth)
+    for _ in range(60):
+        status = api.get("/index/status", headers=auth).json()
+        if status["state"] == "idle" and status["documents"] == 4:
+            break
+        time.sleep(0.2)
+    assert status["documents"] == 4
+    hits = api.post("/search", headers=auth, json={"query": "etylowy"}).json()
+    assert hits[0]["title"] == "notatka" and hits[0]["course"] == "Chemia"
