@@ -96,6 +96,28 @@ describe("ProposalList", () => {
     expect(onSaved).toHaveBeenCalledWith(3);
   });
 
+  it("locks the buttons after saving and lists cards the server refused", async () => {
+    apiPost.mockResolvedValue({
+      added: [{}],
+      rejected: [
+        {
+          front: "one",
+          back: "b",
+          chunk_id: "c",
+          quote: "q",
+          reason: "bad_source",
+        },
+      ],
+    });
+    renderIt();
+    await userEvent.click(
+      screen.getByRole("button", { name: "Accept all valid" }),
+    );
+    expect(await screen.findByText(/Not saved: one \(bad_source\)/)).toBeVisible();
+    expect(screen.getByRole("button", { name: "Accept all valid" })).toBeDisabled();
+    expect(apiPost).toHaveBeenCalledTimes(1);
+  });
+
   it("greys out rejected cards with the reason and never sends them", async () => {
     renderIt();
     const ghost = screen.getByText("ghost").closest("li");
