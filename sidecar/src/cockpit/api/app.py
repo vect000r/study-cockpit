@@ -9,6 +9,7 @@ from fastapi.responses import JSONResponse
 from cockpit import __version__
 from cockpit.api import health
 from cockpit.api.routes import (
+    anki,
     cards,
     chat,
     config,
@@ -112,6 +113,7 @@ def create_app(
     app.include_router(source_files.router)
     app.include_router(search.router)
     app.include_router(cards.router)
+    app.include_router(anki.router)
     app.include_router(chat.router)
     app.include_router(llm.router)
 

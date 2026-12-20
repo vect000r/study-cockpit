@@ -76,3 +76,9 @@ def test_a_symlink_that_escapes_the_files_folder_is_rejected(api, auth, tmp_path
 def test_requests_without_the_token_are_rejected(api, tmp_path):
     doc_id = add(tmp_path)
     assert api.get(f"/sources/{doc_id}/file").status_code == 401
+
+
+def test_missing_markdown_file_is_404(api, auth, tmp_path):
+    doc_id = add(tmp_path)
+    (tmp_path / "vault" / "Courses" / "Chemia" / "Sources" / "Notes.md").unlink()
+    assert api.get(f"/sources/{doc_id}/markdown", headers=auth).status_code == 404
