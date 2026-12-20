@@ -167,3 +167,10 @@ def test_extra_source_is_merged_in_order(setup) -> None:
 
     service.sources.append(extra)
     assert [row.title for row in run(service.upcoming(COURSES, None))] == ["Extra", "Later"]
+
+
+def test_timed_and_all_day_sort_by_real_time(setup) -> None:
+    service, _fake, _store = setup
+    run(service.create(MATH, "Day", "2030-05-01", True))
+    run(service.create(MATH, "Night", "2030-04-30T23:00:00-12:00", False))
+    assert [row.title for row in run(service.upcoming(COURSES, None))] == ["Day", "Night"]

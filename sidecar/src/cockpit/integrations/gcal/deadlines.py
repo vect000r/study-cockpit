@@ -65,6 +65,10 @@ def details(course: Course, repo_link: str | None) -> dict:
     return {"description": description, "extendedProperties": {"private": private}}
 
 
+def starts_at(row: Deadline) -> datetime:
+    return moment(row.start)
+
+
 def to_deadline(event: dict) -> Deadline | None:
     private = event.get("extendedProperties", {}).get("private", {})
     if "cockpit_id" not in private:
@@ -120,7 +124,7 @@ class DeadlineService:
         rows = [row for source in self.sources for row in await source(window, courses)]
         if course:
             rows = [row for row in rows if row.course == course]
-        return sorted(rows, key=lambda row: row.start)
+        return sorted(rows, key=starts_at)
 
     async def create(
         self,
