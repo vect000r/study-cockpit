@@ -10,7 +10,7 @@ from cockpit.config.store import ConfigStore
 from cockpit.integrations.gcal import tokens as t
 from cockpit.integrations.gcal.calendar import BASE, CalendarApi
 from cockpit.integrations.gcal.deadlines import Deadline, DeadlineService
-from cockpit.integrations.gcal.tokens import GoogleTokens
+from cockpit.integrations.gcal.tokens import GoogleError, GoogleTokens
 from cockpit.vault.courses import Course
 
 PHYSICS = Course(name="Physics", title="Physics 101", calendar_tag="FIZ")
@@ -151,6 +151,26 @@ def test_listing_maps_by_extended_properties_and_pages(setup) -> None:
     assert fake.list_calls == 3
     assert {row.course for row in rows} == {"Physics", "Math"}
     assert [row.title for row in run(service.upcoming(COURSES, "Physics"))] == ["Task 1", "Task 3"]
+
+
+def test_update_and_delete_only_owned_events(setup) -> None:
+    service, fake, _store = setup
+    row = run(service.create(PHYSICS, "Old", "2030-05-01", True))
+    updated = run(
+        service.update(row.id, COURSES, "New", "Math", "2030-06-01T08:00:00+00:00", False, None)
+    )
+    assert fake.events[row.id]["summary"] == "[Math] New"
+    assert updated.title == "New" and not updated.all_day
+    fake.events["foreign"] = {"id": "foreign", "summary": "x", "start": {"date": "2030-01-01"}}
+    for action in (
+        lambda: service.update("foreign", COURSES, "t", None, None, None, None),
+        lambda: service.delete("foreign"),
+    ):
+        with pytest.raises(GoogleError) as caught:
+            run(action())
+        assert caught.value.code == "not_editable"
+    run(service.delete(row.id))
+    assert row.id not in fake.events
 
 
 def test_extra_source_is_merged_in_order(setup) -> None:

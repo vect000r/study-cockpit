@@ -14,6 +14,7 @@ from cockpit.api.routes import (
     chat,
     config,
     courses,
+    deadlines,
     google,
     ingest,
     llm,
@@ -36,6 +37,8 @@ from cockpit.ingest.convert import convert
 from cockpit.ingest.jobs import JobQueue
 from cockpit.ingest.models import IngestError, IngestResult
 from cockpit.ingest.worker import DEFAULT_CONVERTER
+from cockpit.integrations.gcal.calendar import CalendarApi
+from cockpit.integrations.gcal.deadlines import DeadlineService
 from cockpit.integrations.gcal.tokens import GoogleTokens
 from cockpit.llm.backend import ChatBackend
 from cockpit.llm.claude_cli import ClaudeCliBackend, RunLimiter
@@ -107,6 +110,7 @@ def create_app(
     )
     app.state.google = GoogleTokens()
     app.state.google_flow = GoogleFlow()
+    app.state.deadlines = DeadlineService(CalendarApi(app.state.google), app.state.store)
     app.state.chat = ChatService(
         app.state.index, app.state.backend_factory, ChatStore(settings.data_dir)
     )
@@ -124,6 +128,7 @@ def create_app(
     app.include_router(llm.router)
     app.include_router(repos.router)
     app.include_router(google.router)
+    app.include_router(deadlines.router)
 
     @app.exception_handler(Exception)
     async def hide_error(_request: Request, _error: Exception) -> JSONResponse:
