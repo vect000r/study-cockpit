@@ -129,11 +129,13 @@ async def generate_cards(body: GenerateRequest, request: Request) -> Response:
 @router.post("/cards/accept", status_code=201)
 def accept_cards(body: AcceptCards, request: Request) -> Accepted:
     store = store_of(request)
-    chunks = chunks_of(request).by_ids(item.chunk_id for item in body.proposals)
+    source = chunks_of(request)
+    chunks = source.by_ids(item.chunk_id for item in body.proposals)
+    documents = {doc: source.document(doc) for doc in {c.doc_id for c in chunks.values()}}
     cards: list[NewCard] = []
     rejected: list[Rejected] = []
     for item in body.proposals:
-        card, failure = accept_card(item, chunks, body.course)
+        card, failure = accept_card(item, chunks, body.course, documents)
         if card is not None:
             cards.append(card)
         if failure is not None:

@@ -143,12 +143,13 @@ async def draft_cards(backend: ChatBackend, prompt: str, course: str) -> list[Dr
 
 class Edited(Draft):
     page: int | None = None
-    slug: str = ""
-    title: str = ""
 
 
 def accept_card(
-    edited: Edited, chunks: Mapping[str, Chunk], course: str
+    edited: Edited,
+    chunks: Mapping[str, Chunk],
+    course: str,
+    documents: Mapping[str, tuple[str, str]],
 ) -> tuple[NewCard | None, Rejected | None]:
     allowed = {chunk_id for chunk_id, chunk in chunks.items() if chunk.course == course}
     check = check_marker(Marker(chunk_id=edited.chunk_id, quote=edited.quote), chunks, allowed)
@@ -157,5 +158,11 @@ def accept_card(
         return None, Rejected(**fields, reason=check.reason.value)
     places = locate(chunks[edited.chunk_id], edited.quote)
     page = next((place.page for place in places if place.page is not None), edited.page or 1)
-    source = CardSource(slug=edited.slug, title=edited.title, page=page, quote=edited.quote)
+    slug, title = documents.get(chunks[edited.chunk_id].doc_id, ("", ""))
+    try:
+        source = CardSource(slug=slug, title=title, page=page, quote=edited.quote)
+    except ValidationError:
+        return None, Rejected(
+            **edited.model_dump(include=set(Draft.model_fields)), reason="bad_source"
+        )
     return NewCard(front=edited.front, back=edited.back, source=source), None

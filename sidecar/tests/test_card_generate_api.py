@@ -122,6 +122,7 @@ def test_backend_errors_surface_as_codes(tmp_path: Path, code: str, status: int)
 def test_accept_writes_valid_cards_with_source_lines(tmp_path: Path) -> None:
     _backend, _app, api, vault, chunk_id = setup(tmp_path, "FIXTURE")
     proposals = generate(api, {"chunk_ids": [chunk_id]}).json()["proposals"]
+    proposals[0].update(slug="evil", title="Evil")
     response = api.post(
         "/cards/accept",
         headers=AUTH,
