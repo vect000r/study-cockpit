@@ -1,15 +1,23 @@
+import asyncio
+import contextlib
 import json
 import os
 import shutil
 import stat
 import subprocess
 import sys
+import tempfile
 import time
 from collections import deque
-from collections.abc import Callable
+from collections.abc import AsyncIterator, Callable
 from pathlib import Path
 
+import psutil
+
+from cockpit.llm.backend import ChatEvent, ErrorEvent, Final, ToolCall
 from cockpit.llm.prompts import CITATION_RULES
+from cockpit.llm.stream import StreamParser
+from cockpit.settings import Settings
 
 IS_WINDOWS = sys.platform == "win32"
 SHIM_SUFFIXES = (".cmd", ".bat")
@@ -135,3 +143,132 @@ class RunLimiter:
 
     def release(self) -> None:
         self.running = False
+
+
+STDERR_TAIL_BYTES = 4096
+STREAM_LINE_LIMIT = 16 * 1024 * 1024
+TERMINATE_GRACE_SECONDS = 5
+
+
+def kill_tree(pid: int) -> None:
+    try:
+        root = psutil.Process(pid)
+        processes = [*root.children(recursive=True), root]
+    except psutil.NoSuchProcess:
+        return
+    for process in processes:
+        with contextlib.suppress(psutil.NoSuchProcess):
+            process.terminate()
+    _, alive = psutil.wait_procs(processes, timeout=TERMINATE_GRACE_SECONDS)
+    for process in alive:
+        with contextlib.suppress(psutil.NoSuchProcess):
+            process.kill()
+
+
+def failure_code(stderr: str) -> str:
+    lowered = stderr.lower()
+    return "not_signed_in" if "log in" in lowered or "login" in lowered else "claude_failed"
+
+
+class ClaudeCliBackend:
+    def __init__(
+        self,
+        settings: Settings,
+        vault: Callable[[], Path | None],
+        limiter: RunLimiter | None = None,
+    ) -> None:
+        self.settings = settings
+        self.vault = vault
+        self.limiter = limiter or RunLimiter(settings.chat_runs_per_hour)
+        self.process: asyncio.subprocess.Process | None = None
+        self.cancelled = False
+
+    def cancel(self) -> None:
+        self.cancelled = True
+        if self.process is not None and self.process.returncode is None:
+            kill_tree(self.process.pid)
+
+    async def start(
+        self, prompt: str, scope: list[str] | None, session_id: str | None
+    ) -> AsyncIterator[ChatEvent]:
+        binary, problem = locate_claude()
+        vault = self.vault()
+        if problem or binary is None:
+            yield ErrorEvent(code=problem or "claude_missing")
+            return
+        if vault is None:
+            yield ErrorEvent(code="vault_missing")
+            return
+        if not self.limiter.acquire():
+            yield ErrorEvent(code="rate_limited")
+            return
+        self.cancelled = False
+        workdir = Path(tempfile.mkdtemp(prefix="cockpit-run-"))
+        config_dir = Path(tempfile.mkdtemp(prefix="cockpit-mcp-"))
+        try:
+            turns = None
+            if await asyncio.to_thread(probe_max_turns, binary):
+                turns = self.settings.chat_max_turns
+            config = write_mcp_config(config_dir, vault, scope)
+            self.process = await asyncio.create_subprocess_exec(
+                *build_argv(binary, config, turns, session_id),
+                stdin=asyncio.subprocess.PIPE,
+                stdout=asyncio.subprocess.PIPE,
+                stderr=asyncio.subprocess.PIPE,
+                cwd=workdir,
+                limit=STREAM_LINE_LIMIT,
+            )
+            async for event in self.events(prompt, count_tools=turns is None):
+                yield event
+        finally:
+            if self.process is not None:
+                await asyncio.to_thread(kill_tree, self.process.pid)
+                self.process = None
+            shutil.rmtree(workdir, ignore_errors=True)
+            shutil.rmtree(config_dir, ignore_errors=True)
+            self.limiter.release()
+
+    async def events(self, prompt: str, count_tools: bool) -> AsyncIterator[ChatEvent]:
+        process = self.process
+        assert process is not None and process.stdin and process.stdout and process.stderr
+        process.stdin.write(prompt.encode("utf-8"))
+        with contextlib.suppress(ConnectionError):
+            await process.stdin.drain()
+        process.stdin.close()
+        tail = bytearray()
+
+        async def collect_stderr() -> None:
+            assert process.stderr
+            async for chunk in process.stderr:
+                tail.extend(chunk)
+                del tail[:-STDERR_TAIL_BYTES]
+
+        stderr_task = asyncio.create_task(collect_stderr())
+        parser, calls, finished = StreamParser(), 0, False
+        deadline = time.monotonic() + self.settings.chat_timeout_seconds
+        try:
+            while True:
+                try:
+                    line = await asyncio.wait_for(
+                        process.stdout.readline(), max(deadline - time.monotonic(), 0.001)
+                    )
+                except TimeoutError:
+                    yield ErrorEvent(code="timeout")
+                    return
+                if not line:
+                    break
+                for event in parser.feed(line.decode("utf-8", errors="replace")):
+                    finished = finished or isinstance(event, Final | ErrorEvent)
+                    calls += isinstance(event, ToolCall)
+                    yield event
+                    if count_tools and calls > self.settings.chat_max_turns:
+                        yield ErrorEvent(code="max_turns")
+                        return
+            await process.wait()
+            await stderr_task
+            if self.cancelled:
+                yield ErrorEvent(code="cancelled")
+            elif process.returncode != 0 and not finished:
+                yield ErrorEvent(code=failure_code(tail.decode("utf-8", errors="replace")))
+        finally:
+            stderr_task.cancel()

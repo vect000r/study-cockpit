@@ -12,6 +12,7 @@ dependencies = [
     "lancedb==0.42.1",
     "mcp>=1.9,<2",
     "platformdirs>=4.3",
+    "psutil>=6",
     "pydantic>=2.9",
     "pydantic-settings>=2.6",
     "sentence-transformers>=3.3",
