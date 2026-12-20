@@ -41,12 +41,17 @@ def serve(port: Annotated[int, typer.Option(min=0, max=65535)] = 0) -> None:
     token = secrets.token_urlsafe(TOKEN_BYTES)
     sock = listening_socket(settings.host, port)
     bound_port = sock.getsockname()[1]
+    application = create_app(token, bound_port)
     config = uvicorn.Config(
-        create_app(token, bound_port),
+        application,
         log_level=settings.log_level,
         access_log=False,
     )
     server = uvicorn.Server(config)
     stop_when_stdin_closes(server)
     print(json.dumps({"event": "ready", "port": bound_port, "token": token}), flush=True)
-    server.run(sockets=[sock])
+    application.state.index.start_watching()
+    try:
+        server.run(sockets=[sock])
+    finally:
+        application.state.index.stop_watching()
