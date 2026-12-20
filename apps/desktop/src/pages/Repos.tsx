@@ -1,5 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useState } from "react";
 
+import LinkRepoDialog from "../components/repos/LinkRepoDialog";
 import RepoCard from "../components/repos/RepoCard";
 import { api } from "../lib/api";
 import { useCourse } from "../lib/course";
@@ -14,6 +16,7 @@ const DEFAULT_HINT = "Install GitHub CLI and run `gh auth login`";
 export default function Repos() {
   const { course } = useCourse();
   const queryClient = useQueryClient();
+  const [linking, setLinking] = useState(false);
   const path = `/repos?course=${encodeURIComponent(course)}`;
   const repos = useQuery({
     queryKey: ["repos", course],
@@ -56,6 +59,9 @@ export default function Repos() {
       )}
       {course && (
         <div className="actions">
+          <button type="button" onClick={() => setLinking(true)}>
+            Link a repository
+          </button>
           <button
             type="button"
             disabled={refresh.isPending}
@@ -80,6 +86,14 @@ export default function Repos() {
           />
         ))}
       </ul>
+      {linking && (
+        <LinkRepoDialog
+          course={course}
+          linked={list.map((entry) => entry.repo)}
+          ghHint={hint}
+          onClose={() => setLinking(false)}
+        />
+      )}
     </section>
   );
 }
