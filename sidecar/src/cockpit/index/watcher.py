@@ -49,7 +49,13 @@ class Debouncer:
             if not self.pending or self.clock() - self.last < self.delay:
                 return False
             batch, self.pending = self.pending, set()
-        self.deliver(batch)
+        try:
+            self.deliver(batch)
+        except Exception:
+            with self.lock:
+                self.pending |= batch
+                self.last = self.clock()
+            raise
         return True
 
 

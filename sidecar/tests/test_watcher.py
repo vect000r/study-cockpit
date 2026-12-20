@@ -2,13 +2,16 @@ import time
 from pathlib import Path
 
 import pytest
+from fastapi.testclient import TestClient
 
+from cockpit.api.app import create_app
 from cockpit.config.store import Config
 from cockpit.index.embedder import HashEmbedder
 from cockpit.index.search import search
 from cockpit.index.service import IndexService
 from cockpit.index.watcher import Debouncer, is_ignored
 from cockpit.settings import Settings
+from conftest import PORT, TOKEN
 from vault_files import make_vault
 
 
@@ -98,3 +101,62 @@ def test_startup_scan_adds_changed_and_drops_missing_notes(tmp_path: Path) -> No
     store, embedder, _ = service.open()
     hits = search(store, embedder, "gluony", None, {"Fizyka", "Chemia", "Biologia"})
     assert "gluony" in hits[0].text
+
+
+def test_failed_batch_is_kept_and_retried() -> None:
+    clock, batches, attempts = Clock(), [], []
+
+    def deliver(batch: set[Path]) -> None:
+        attempts.append(batch)
+        if len(attempts) == 1:
+            raise OSError
+        batches.append(batch)
+
+    debouncer = Debouncer(deliver, 2.0, clock)
+    debouncer.add(Path("a"))
+    clock.now = 3.0
+    with pytest.raises(OSError):
+        debouncer.flush_due()
+    debouncer.add(Path("b"))
+    clock.now = 6.0
+    assert debouncer.flush_due()
+    assert batches == [{Path("a"), Path("b")}]
+
+
+def test_watcher_follows_vault_changes(tmp_path: Path) -> None:
+    first, second = make_vault(tmp_path / "one"), make_vault(tmp_path / "two")
+    current = {"vault": None}
+    settings = Settings(data_dir=tmp_path / "data")
+    service = IndexService(
+        settings, lambda: Config(vault_path=current["vault"]), lambda _m: HashEmbedder()
+    )
+    assert not service.refresh_watching()
+    assert not service.start_watching() and service.watcher is None
+    try:
+        current["vault"] = first
+        assert service.refresh_watching() and service.watcher.vault == first
+        kept = service.watcher
+        assert service.refresh_watching() and service.watcher is kept
+        current["vault"] = second
+        assert service.refresh_watching() and service.watcher.vault == second
+        current["vault"] = None
+        assert not service.refresh_watching() and service.watcher is None
+    finally:
+        service.stop_watching()
+
+
+def test_config_update_starts_requested_watcher(tmp_path: Path) -> None:
+    app = create_app(TOKEN, PORT, Settings(data_dir=tmp_path / "data"))
+    api = TestClient(app, base_url=f"http://127.0.0.1:{PORT}")
+    auth = {"Authorization": f"Bearer {TOKEN}"}
+    vault = make_vault(tmp_path)
+    api.put("/config", headers=auth, json={"vault_path": str(vault)})
+    assert app.state.index.watcher is None
+    app.state.index.stop_watching()
+    app.state.index.start_watching()
+    other = make_vault(tmp_path / "other")
+    try:
+        api.put("/config", headers=auth, json={"vault_path": str(other)})
+        assert app.state.index.watcher.vault == other
+    finally:
+        app.state.index.stop_watching()

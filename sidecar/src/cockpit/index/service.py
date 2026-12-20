@@ -42,6 +42,7 @@ class IndexService:
         self.lock = threading.RLock()
         self.write_lock = threading.Lock()
         self.watcher: VaultWatcher | None = None
+        self.watch_requested = False
         self.opened: tuple[tuple[Path, str], IndexStore, Embedder, object] | None = None
         self.state = "idle"
         self.done = 0
@@ -108,20 +109,35 @@ class IndexService:
             store.refresh_fts()
 
     def start_watching(self) -> bool:
-        try:
-            vault, _ = self.vault()
-        except LookupError:
+        self.watch_requested = True
+        return self.refresh_watching()
+
+    def refresh_watching(self) -> bool:
+        if not self.watch_requested:
             return False
-        if self.watcher is None:
+        with self.lock:
+            try:
+                vault, _ = self.vault()
+            except LookupError:
+                self.drop_watcher()
+                return False
+            if self.watcher is not None and self.watcher.vault == vault:
+                return True
+            self.drop_watcher()
             self.watcher = VaultWatcher(vault, self.sync_paths, self.settings.watch_debounce)
             self.watcher.start()
-            threading.Thread(target=self.sync_notes, daemon=True).start()
+        threading.Thread(target=self.sync_notes, daemon=True).start()
         return True
 
-    def stop_watching(self) -> None:
+    def drop_watcher(self) -> None:
         if self.watcher is not None:
             self.watcher.stop()
             self.watcher = None
+
+    def stop_watching(self) -> None:
+        self.watch_requested = False
+        with self.lock:
+            self.drop_watcher()
 
     def rebuild(self) -> bool:
         vault, config = self.vault()
