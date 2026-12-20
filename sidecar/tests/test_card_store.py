@@ -111,3 +111,14 @@ def test_cards_api_rejects_forged_source_slug(
     }
     assert api.post("/cards", headers=auth, json=body).status_code == 422
     assert not (vault / "Courses" / "Fizyka" / "Flashcards" / "Inne.md").exists()
+
+
+def test_assign_ids_gives_every_card_an_id_without_other_changes(vault: Path) -> None:
+    store = CardStore(vault, "Courses")
+    store.assign_ids("Fizyka")
+    assert all(card.id for card in store.list("Fizyka"))
+    kept = [line for line in deck_text(vault).split("\n") if not line.startswith("^sc-")]
+    assert kept == [line for line in GOLDEN.split("\n") if not line.startswith("^sc-")]
+    before = deck_text(vault)
+    store.assign_ids("Fizyka")
+    assert deck_text(vault) == before

@@ -58,6 +58,15 @@ class CardStore:
             write_atomic(path, document.text())
         return [record_of(course, path.stem, card) for card in document.cards if card.id in added]
 
+    def assign_ids(self, course: str) -> None:
+        with WRITE_LOCK:
+            for path in self.deck_files(course):
+                text = read_text(path)
+                document = Document(text)
+                document.assign_ids()
+                if document.text() != text:
+                    write_atomic(path, document.text())
+
     def update(self, card_id: str, front: str, back: str) -> CardRecord:
         with WRITE_LOCK:
             for course in sorted(entry.name for entry in self.root.iterdir() if entry.is_dir()):
