@@ -85,19 +85,25 @@ export default function ProposalList({
       <div className="actions">
         <button
           type="button"
-          disabled={chosen.length === 0 || save.isPending}
+          disabled={chosen.length === 0 || save.isPending || save.isSuccess}
           onClick={() => save.mutate(chosen)}
         >
           Accept selected ({chosen.length})
         </button>
         <button
           type="button"
-          disabled={everyValid.length === 0 || save.isPending}
+          disabled={everyValid.length === 0 || save.isPending || save.isSuccess}
           onClick={() => save.mutate(everyValid)}
         >
           Accept all valid
         </button>
       </div>
+      {save.isSuccess &&
+        save.data.rejected.map((item, index) => (
+          <p key={`server-${index}`} role="status">
+            Not saved: {item.front} ({item.reason})
+          </p>
+        ))}
       {save.isError && (
         <p role="alert">
           Could not save:{" "}
