@@ -16,7 +16,7 @@ from cockpit.ingest.models import (
 from cockpit.ingest.provenance import HEADER_END, assemble, read_provenance, write_provenance
 from cockpit.ingest.worker import DEFAULT_CONVERTER, run_in_child
 from cockpit.settings import Settings
-from cockpit.vault.courses import parse_front_matter
+from cockpit.vault.courses import read_front_matter
 from cockpit.vault.paths import safe_join, safe_name, slugify
 
 SKIPPED_LABELS = {"page_header", "page_footer"}
@@ -32,7 +32,7 @@ def ocr_options(settings: Settings):
 
     if settings.ocr_engine == "tesseract":
         if shutil.which("tesseract") is None:
-            raise IngestError("OCR engine tesseract is selected but it is not on PATH")
+            raise IngestError("ocr_unavailable", "OCR engine tesseract is not on PATH")
         return TesseractCliOcrOptions(lang=tesseract_languages(settings.ocr_languages))
     return EasyOcrOptions(
         lang=settings.ocr_languages,
@@ -155,9 +155,7 @@ def find_existing(sources: Path, doc_id: str) -> Path | None:
     if not sources.is_dir():
         return None
     for candidate in sorted(sources.glob("*.md")):
-        with candidate.open(encoding="utf-8", newline="") as stream:
-            head = stream.read(1024)
-        if parse_front_matter(head).get("doc_id") == doc_id:
+        if read_front_matter(candidate).get("doc_id") == doc_id:
             return candidate
     return None
 
@@ -188,14 +186,14 @@ def convert(
 ) -> IngestResult:
     suffix = path.suffix.lower()
     if suffix not in SUPPORTED_SUFFIXES:
-        raise IngestError(f"Unsupported file type: {suffix or 'none'}")
+        raise IngestError("unsupported_type", "Unsupported file type")
     if not path.is_file():
-        raise IngestError("Source file does not exist")
+        raise IngestError("file_missing", "Source file does not exist")
     if path.stat().st_size > settings.ingest_max_file_bytes:
-        raise IngestError("Source file is larger than the size limit")
+        raise IngestError("too_large", "Source file is larger than the size limit")
     course_dir = safe_join(safe_join(vault, courses_dir), safe_name(course))
     if not course_dir.is_dir():
-        raise IngestError("Course does not exist")
+        raise IngestError("course_missing", "Course does not exist")
     sources = course_dir / "Sources"
     sources.mkdir(exist_ok=True)
     doc_id = file_digest(path)
@@ -233,8 +231,7 @@ def convert(
 def existing_result(
     markdown_path: Path, doc_id: str, course: str, provenance_path: Path, sources: Path
 ) -> IngestResult:
-    with markdown_path.open(encoding="utf-8", newline="") as stream:
-        fields = parse_front_matter(stream.read())
+    fields = read_front_matter(markdown_path)
     pages = fields.get("pages")
     source_files = sorted((sources / "_files").glob(f"{markdown_path.stem}.*"))
     return IngestResult(
