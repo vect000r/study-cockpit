@@ -81,6 +81,7 @@ export type ModeState = z.infer<typeof modeStateSchema>;
 
 export const citationSchema = z.object({
   chunk_id: z.string(),
+  title: z.string().default(""),
   quote: z.string(),
   locations: z.array(z.object({ page: z.number().nullable(), bboxes: z.array(z.array(z.number())) })),
 });

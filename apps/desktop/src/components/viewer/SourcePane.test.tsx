@@ -16,6 +16,7 @@ vi.mock("../../lib/files", () => ({
 
 const citation = {
   chunk_id: `${"a".repeat(64)}:0`,
+  title: "Notatki",
   quote: "Kwas solny reaguje",
   locations: [{ page: null, bboxes: [] }],
 };

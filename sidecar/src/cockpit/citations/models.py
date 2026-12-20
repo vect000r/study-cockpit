@@ -42,6 +42,7 @@ class Location(BaseModel):
 
 class Citation(BaseModel):
     chunk_id: str
+    title: str = ""
     quote: str
     locations: list[Location]
 
