@@ -26,3 +26,6 @@ class Settings(BaseSettings):
     pack_target_chars: int = 1200
     pack_overlap_blocks: int = 1
     watch_debounce: float = 2.0
+    chat_timeout_seconds: float = 300
+    chat_runs_per_hour: int = 20
+    chat_max_turns: int = 12
