@@ -27,4 +27,8 @@ describe("parseChatFrames", () => {
   it("skips unknown events", () => {
     expect(parseChatFrames('event: other\ndata: {"a":1}\n\n').events).toEqual([]);
   });
+
+  it("skips a frame with broken json", () => {
+    expect(parseChatFrames("event: error\ndata: {oops\n\n" + failure).events).toHaveLength(1);
+  });
 });
