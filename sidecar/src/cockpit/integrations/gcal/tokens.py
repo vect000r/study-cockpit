@@ -1,6 +1,7 @@
 import contextlib
 import re
 import time
+from collections.abc import Callable
 
 import httpx
 
@@ -45,13 +46,15 @@ def token_error(response: httpx.Response) -> GoogleError:
         return GoogleError("invalid_client")
     if error == "unauthorized_client":
         return GoogleError("client_user_mismatch")
+    if error == "invalid_grant":
+        return GoogleError("reauthorize")
     if error == "access_denied":
         return GoogleError("access_denied")
     return GoogleError("token_failed")
 
 
 class GoogleTokens:
-    def __init__(self, clock=time.monotonic) -> None:
+    def __init__(self, clock: Callable[[], float] = time.monotonic) -> None:
         self.clock = clock
         self.access: str | None = None
         self.expires_at = 0.0
