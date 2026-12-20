@@ -101,15 +101,13 @@ def test_accept_card_reverifies_an_edited_quote_and_relocates_the_page() -> None
         chunk_id="c1",
         quote="in an isolated system",
         page=3,
-        slug="s",
-        title="T",
     )
-    card, failure = accept_card(edited, chunks, "Physics")
+    card, failure = accept_card(edited, chunks, "Physics", DOCUMENTS)
     assert (
         failure is None and card.source.page == 4 and card.source.quote == "in an isolated system"
     )
     bad = edited.model_copy(update={"quote": "Heat never flows anywhere"})
-    card, failure = accept_card(bad, chunks, "Physics")
+    card, failure = accept_card(bad, chunks, "Physics", DOCUMENTS)
     assert card is None and failure.reason == "not_found"
 
 
@@ -129,3 +127,9 @@ def test_backend_error_becomes_a_generation_error() -> None:
     with pytest.raises(GenerationError) as caught:
         asyncio.run(draft_cards(backend, "p", "Physics"))
     assert caught.value.code == "rate_limited"
+
+
+def test_unusable_document_name_rejects_instead_of_failing() -> None:
+    edited = Edited(front="q", back="a", chunk_id="c1", quote="Heat flows from hot bodies")
+    card, failure = accept_card(edited, {"c1": make_chunk("c1")}, "Physics", {"d": ("a b", "T")})
+    assert card is None and failure.reason == "bad_source"
