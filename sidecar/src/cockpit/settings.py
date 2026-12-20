@@ -5,6 +5,7 @@ from platformdirs import user_data_dir
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 LogLevel = Literal["critical", "error", "warning", "info", "debug"]
+OcrEngine = Literal["easyocr", "tesseract"]
 
 
 class Settings(BaseSettings):
@@ -17,3 +18,5 @@ class Settings(BaseSettings):
     ingest_timeout_seconds: float = 300
     ingest_max_file_bytes: int = 200 * 1024 * 1024
     ingest_max_pages: int = 1500
+    ocr_engine: OcrEngine = "easyocr"
+    ocr_languages: list[str] = ["pl", "en"]
