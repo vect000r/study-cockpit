@@ -1,4 +1,4 @@
-from datetime import datetime, timedelta
+from datetime import date, timedelta
 from pathlib import Path
 
 import pytest
@@ -76,16 +76,16 @@ def test_repo_gets_its_nearest_deadline(
     api: TestClient, auth: dict, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     install_fake_gh(tmp_path, monkeypatch)
-    now = datetime.now().astimezone()
+    today = date.today()
 
     def row(title: str, days: int) -> Deadline:
-        due = (now + timedelta(days=days, hours=1)).isoformat()
+        due = (today + timedelta(days=days)).isoformat()
         return Deadline(
             id=title,
             title=title,
             course="Fizyka",
             start=due,
-            all_day=False,
+            all_day=True,
             link=None,
             repo_link=None,
         )
