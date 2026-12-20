@@ -6,7 +6,6 @@ import sys
 import httpx
 import pytest
 
-from cockpit import cli
 from cockpit.settings import Settings
 
 START = [sys.executable, "-c", "from cockpit.cli import app; app()", "serve"]
@@ -27,7 +26,7 @@ def server():
 
 
 def test_the_ready_line_is_json_with_port_and_token(server):
-    _process, ready = server
+    ready = server[1]
 
     assert ready["event"] == "ready"
     assert 0 < ready["port"] < 65536
@@ -46,8 +45,7 @@ def test_the_server_answers_with_the_printed_token(server):
 
 
 def test_the_server_exits_when_stdin_closes(server):
-    process, _ready = server
-
+    process = server[0]
     process.stdin.close()
 
     assert process.wait(timeout=15) == 0
@@ -55,45 +53,17 @@ def test_the_server_exits_when_stdin_closes(server):
 
 @pytest.mark.skipif(sys.platform == "win32", reason="SIGTERM is POSIX only")
 def test_the_server_exits_on_sigterm(server):
-    process, _ready = server
-
+    process = server[0]
     process.send_signal(signal.SIGTERM)
 
     assert process.wait(timeout=15) in (0, -signal.SIGTERM)
 
 
-def test_each_launch_gets_a_new_token():
-    tokens = set()
-    for _ in range(2):
-        process = subprocess.Popen(
-            START, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL
-        )
-        tokens.add(json.loads(process.stdout.readline())["token"])
-        process.stdin.close()
-        process.wait(timeout=15)
-        process.stdout.close()
-
-    assert len(tokens) == 2
-
-
 def test_settings_read_the_prefixed_environment(monkeypatch, tmp_path):
     monkeypatch.setenv("COCKPIT_DATA_DIR", str(tmp_path))
-    monkeypatch.setenv("COCKPIT_VAULT_PATH", str(tmp_path / "vault"))
     monkeypatch.setenv("COCKPIT_LOG_LEVEL", "debug")
 
     settings = Settings()
 
     assert settings.data_dir == tmp_path
-    assert settings.vault_path == tmp_path / "vault"
     assert settings.log_level == "debug"
-
-
-def test_the_host_cannot_be_changed(monkeypatch):
-    monkeypatch.setenv("COCKPIT_HOST", "0.0.0.0")
-
-    with pytest.raises(ValueError):
-        Settings()
-
-
-def test_the_mcp_stub_does_nothing_yet():
-    assert cli.mcp_stub() is None

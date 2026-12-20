@@ -12,7 +12,6 @@ from cockpit.api.app import create_app
 from cockpit.settings import Settings
 
 app = typer.Typer(add_completion=False, no_args_is_help=True)
-
 TOKEN_BYTES = 32
 
 

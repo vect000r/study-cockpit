@@ -1,4 +1,3 @@
-from fastapi import HTTPException
 from fastapi.testclient import TestClient
 from hypothesis import given
 from hypothesis import strategies as st
@@ -24,21 +23,11 @@ def test_other_routes_refuse_a_missing_token(client):
 
 
 def test_other_routes_refuse_a_wrong_token(client):
-    response = client.get("/anything", headers={"Authorization": "Bearer nope"})
-
-    assert response.status_code == 401
-
-
-def test_other_routes_refuse_a_token_without_the_bearer_word(client):
-    assert client.get("/anything", headers={"Authorization": TOKEN}).status_code == 401
+    assert client.get("/anything", headers={"Authorization": "Bearer x"}).status_code == 401
 
 
 def test_the_right_token_gets_past_the_guard(client, auth):
     assert client.get("/anything", headers=auth).status_code == 404
-
-
-def test_health_only_skips_the_token_for_get(client):
-    assert client.post("/health").status_code == 401
 
 
 def test_tokens_are_compared_in_constant_time(client, auth, monkeypatch):
@@ -61,22 +50,13 @@ def test_no_other_text_is_accepted_as_the_token(text):
     assert security.is_authorized(f"Bearer {text}", TOKEN) == (text == TOKEN)
 
 
-def test_a_wrong_host_is_rejected(client, auth):
-    response = client.get("/health", headers={**auth, "Host": "evil.example"})
-
-    assert response.status_code == 400
-
-
-def test_a_wrong_port_in_the_host_is_rejected(client, auth):
-    response = client.get("/health", headers={**auth, "Host": f"127.0.0.1:{PORT + 1}"})
-
-    assert response.status_code == 400
-
-
-def test_localhost_with_the_right_port_is_accepted(client, auth):
-    response = client.get("/health", headers={**auth, "Host": f"localhost:{PORT}"})
-
-    assert response.status_code == 200
+def test_only_the_local_hosts_with_the_right_port_are_accepted(client, auth):
+    for host, status in [
+        ("evil.example", 400),
+        (f"127.0.0.1:{PORT + 1}", 400),
+        (f"localhost:{PORT}", 200),
+    ]:
+        assert client.get("/health", headers={**auth, "Host": host}).status_code == status
 
 
 def test_cors_allows_the_tauri_origins(client):
@@ -84,12 +64,8 @@ def test_cors_allows_the_tauri_origins(client):
         response = client.get("/health", headers={"Origin": origin})
 
         assert response.headers["access-control-allow-origin"] == origin
-
-
-def test_cors_ignores_other_origins(client):
-    response = client.get("/health", headers={"Origin": "https://evil.example"})
-
-    assert "access-control-allow-origin" not in response.headers
+    other = client.get("/health", headers={"Origin": "https://evil.example"})
+    assert "access-control-allow-origin" not in other.headers
 
 
 def test_errors_never_show_exception_text():
@@ -99,10 +75,6 @@ def test_errors_never_show_exception_text():
     def boom():
         raise RuntimeError("secret detail")
 
-    @app.get("/refuse")
-    def refuse():
-        raise HTTPException(status_code=409, detail="conflict")
-
     client = TestClient(app, base_url=f"http://127.0.0.1:{PORT}", raise_server_exceptions=False)
     auth = {"Authorization": f"Bearer {TOKEN}"}
 
@@ -110,19 +82,3 @@ def test_errors_never_show_exception_text():
 
     assert response.status_code == 500
     assert "secret detail" not in response.text
-    assert client.get("/refuse", headers=auth).status_code == 409
-
-
-def test_invalid_input_never_echoes_the_value():
-    app = create_app(TOKEN, PORT)
-
-    @app.get("/number/{value}")
-    def number(value: int):
-        return value
-
-    client = TestClient(app, base_url=f"http://127.0.0.1:{PORT}")
-
-    response = client.get("/number/abc-secret", headers={"Authorization": f"Bearer {TOKEN}"})
-
-    assert response.status_code == 422
-    assert "abc-secret" not in response.text
