@@ -5,7 +5,7 @@ from fastapi.responses import JSONResponse
 
 from cockpit import __version__
 from cockpit.api import health
-from cockpit.api.routes import config, courses
+from cockpit.api.routes import config, courses, setup
 from cockpit.api.security import ALLOWED_ORIGINS, HostGuard, TokenGuard, allowed_hosts
 from cockpit.config.store import ConfigStore
 from cockpit.settings import Settings
@@ -25,6 +25,7 @@ def create_app(token: str, port: int, settings: Settings | None = None) -> FastA
     app.include_router(health.router)
     app.include_router(config.router)
     app.include_router(courses.router)
+    app.include_router(setup.router)
 
     @app.exception_handler(Exception)
     async def hide_error(_request: Request, _error: Exception) -> JSONResponse:

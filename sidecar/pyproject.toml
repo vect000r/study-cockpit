@@ -6,6 +6,7 @@ requires-python = ">=3.12,<3.14"
 license = "MIT"
 dependencies = [
     "fastapi>=0.115",
+    "httpx>=0.28",
     "platformdirs>=4.3",
     "pydantic>=2.9",
     "pydantic-settings>=2.6",
@@ -19,9 +20,9 @@ cockpit-mcp = "cockpit.cli:mcp_stub"
 
 [dependency-groups]
 dev = [
-    "httpx>=0.28",
     "hypothesis>=6.120",
     "pytest>=8.3",
+    "respx>=0.22",
     "ruff>=0.8",
 ]
 
