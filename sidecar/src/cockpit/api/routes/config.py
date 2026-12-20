@@ -19,4 +19,5 @@ def write_config(config: Config, request: Request) -> Config:
     if config.vault_path is not None and not config.vault_path.is_dir():
         raise HTTPException(status_code=422, detail="Vault path is not a directory")
     get_store(request).save(config)
+    request.app.state.index.refresh_watching()
     return config

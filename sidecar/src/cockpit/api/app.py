@@ -1,3 +1,4 @@
+from collections.abc import Callable
 from pathlib import Path
 
 from fastapi import FastAPI, Request
@@ -7,9 +8,12 @@ from fastapi.responses import JSONResponse
 
 from cockpit import __version__
 from cockpit.api import health
-from cockpit.api.routes import config, courses, ingest, setup, sources
+from cockpit.api.routes import config, courses, ingest, search, setup, sources
 from cockpit.api.security import ALLOWED_ORIGINS, HostGuard, TokenGuard, allowed_hosts
 from cockpit.config.store import ConfigStore
+from cockpit.index.chunker import make_hybrid_chunker
+from cockpit.index.embedder import Embedder, QwenEmbedder
+from cockpit.index.service import IndexService
 from cockpit.ingest.convert import convert
 from cockpit.ingest.jobs import JobQueue
 from cockpit.ingest.models import IngestError, IngestResult
@@ -18,7 +22,12 @@ from cockpit.settings import Settings
 
 
 def create_app(
-    token: str, port: int, settings: Settings | None = None, converter: str = DEFAULT_CONVERTER
+    token: str,
+    port: int,
+    settings: Settings | None = None,
+    converter: str = DEFAULT_CONVERTER,
+    embedder_factory: Callable[[str], Embedder] | None = None,
+    chunker_factory: Callable[[str], object] | None = None,
 ) -> FastAPI:
     settings = settings or Settings()
     app = FastAPI(
@@ -46,13 +55,27 @@ def create_app(
             converter=converter,
         )
 
-    app.state.jobs = JobQueue(run_ingest)
+    models_dir = settings.data_dir / "models"
+    app.state.index = IndexService(
+        settings,
+        app.state.store.load,
+        embedder_factory
+        or (
+            lambda model: QwenEmbedder(
+                model, settings.embedding_dim, settings.embedding_batch_size, models_dir
+            )
+        ),
+        chunker_factory
+        or (lambda model: make_hybrid_chunker(model, settings.chunk_max_tokens, models_dir)),
+    )
+    app.state.jobs = JobQueue(run_ingest, app.state.index.on_ingest_done)
     app.include_router(health.router)
     app.include_router(config.router)
     app.include_router(courses.router)
     app.include_router(setup.router)
     app.include_router(ingest.router)
     app.include_router(sources.router)
+    app.include_router(search.router)
 
     @app.exception_handler(Exception)
     async def hide_error(_request: Request, _error: Exception) -> JSONResponse:
