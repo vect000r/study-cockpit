@@ -48,7 +48,8 @@ def note_blocks(text: str) -> list[Block]:
         position += len(line)
         opening = FENCE.match(line)
         if fence:
-            current[1] = end
+            if line.strip():
+                current[1] = end
             if line.lstrip().startswith(fence):
                 fence = ""
                 close()

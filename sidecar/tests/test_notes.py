@@ -1,6 +1,6 @@
 from pathlib import Path
 
-from hypothesis import given
+from hypothesis import example, given
 from hypothesis import strategies as st
 
 from cockpit.index.notes import is_note_path, note_blocks, note_doc_id, note_item, note_items
@@ -10,6 +10,7 @@ LINES = ["# Title", "## Sub", "text line", "- item", "  continued", "```", "code
 FRONT = "---\ntitle: x\n---\n"
 
 
+@example(lines=["```", "code", ""], front=False)
 @given(st.lists(st.sampled_from(LINES), max_size=24), st.booleans())
 def test_block_spans_slice_back_to_block_text(lines: list[str], front: bool) -> None:
     text = (FRONT if front else "") + "\n".join(lines)
@@ -57,7 +58,7 @@ def test_note_record_and_chunk_spans(tmp_path: Path) -> None:
     note = tmp_path / "Courses" / "Fizyka" / "n.md"
     note.parent.mkdir(parents=True)
     text = FRONT + "# Ruch\n\nPierwsza zasada dynamiki.\n"
-    note.write_text(text, encoding="utf-8")
+    note.write_bytes(text.encode("utf-8"))
     record, make_chunks = note_item(tmp_path, "Courses", note, Settings(data_dir=tmp_path))
     assert record.doc_id == note_doc_id("Courses/Fizyka/n.md")
     assert record.kind == "note" and record.course == "Fizyka"
