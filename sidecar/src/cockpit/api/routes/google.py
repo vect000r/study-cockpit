@@ -120,7 +120,12 @@ async def connect(request: Request) -> ConnectResult:
     url = oauth.auth_url(client[0], redirect, challenge, state)
     flow.error = None
     flow.task = asyncio.create_task(run_flow(tokens, flow, listener, verifier, redirect))
-    open_browser(url)
+    try:
+        open_browser(url)
+    except OSError:
+        flow.task.cancel()
+        await listener.close()
+        raise HTTPException(status_code=500, detail="browser_unavailable") from None
     return ConnectResult(auth_url=url)
 
 
