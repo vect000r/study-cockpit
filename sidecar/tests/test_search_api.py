@@ -1,9 +1,12 @@
+import threading
 import time
 from pathlib import Path
 
+import pytest
 from fastapi.testclient import TestClient
 
 from cockpit.api.app import create_app
+from cockpit.index.embedder import HashEmbedder
 from cockpit.settings import Settings
 from conftest import PORT, TOKEN
 from vault_files import make_vault
@@ -50,3 +53,32 @@ def test_finished_ingest_is_indexed(tmp_path: Path) -> None:
     assert status["documents"] == 1 and status["chunks"] >= 1
     hits = api.post("/search", headers=auth, json={"query": "entropii"}).json()
     assert hits[0]["course"] == "Fizyka"
+
+
+def test_status_reports_running_during_rebuild(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    release = threading.Event()
+
+    class SlowEmbedder(HashEmbedder):
+        def embed_documents(self, texts: list[str]) -> list[list[float]]:
+            release.wait(timeout=10)
+            return super().embed_documents(texts)
+
+    monkeypatch.setattr("cockpit.api.app.QwenEmbedder", lambda _m, dim, _b, _c: SlowEmbedder(dim))
+    vault = make_vault(tmp_path)
+    api = TestClient(
+        create_app(TOKEN, PORT, Settings(data_dir=tmp_path / "data")),
+        base_url=f"http://127.0.0.1:{PORT}",
+    )
+    auth = {"Authorization": f"Bearer {TOKEN}"}
+    api.put("/config", headers=auth, json={"vault_path": str(vault)})
+    assert api.post("/index/rebuild", headers=auth).status_code == 202
+    assert api.get("/index/status", headers=auth).json()["state"] == "running"
+    assert api.post("/index/rebuild", headers=auth).status_code == 409
+    release.set()
+    for _ in range(60):
+        if api.get("/index/status", headers=auth).json()["state"] == "idle":
+            break
+        time.sleep(0.2)
+    assert api.get("/index/status", headers=auth).json()["documents"] == 3

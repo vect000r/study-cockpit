@@ -38,6 +38,7 @@ class IndexService:
         self.embedder_factory = embedder_factory
         self.chunker_factory = chunker_factory
         self.lock = threading.RLock()
+        self.write_lock = threading.Lock()
         self.opened: tuple[tuple[Path, str], IndexStore, Embedder, object] | None = None
         self.state = "idle"
         self.done = 0
@@ -69,7 +70,7 @@ class IndexService:
         store, embedder, chunker = self.open()
         item = source_item(vault, result.course, result.markdown_path, self.settings, chunker)
         if item is not None:
-            with self.lock:
+            with self.write_lock:
                 Indexer(store, embedder).index_document(*item)
 
     def rebuild(self) -> bool:
@@ -78,16 +79,16 @@ class IndexService:
         with self.lock:
             if self.state == "running":
                 return False
-            self.state, self.done = "running", 0
-        items = source_items(vault, config.courses_dir, self.settings, chunker)
-        self.total = len(items)
+            self.state, self.done, self.total = "running", 0, 0
 
         def progress(done: int, total: int) -> None:
             self.done, self.total = done, total
 
         def run() -> None:
             try:
-                with self.lock:
+                items = source_items(vault, config.courses_dir, self.settings, chunker)
+                self.total = len(items)
+                with self.write_lock:
                     Indexer(store, embedder).reindex_all(items, progress)
             finally:
                 self.state = "idle"
