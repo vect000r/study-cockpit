@@ -11,7 +11,7 @@ from cockpit.vault.paths import safe_name
 class Config(BaseModel):
     vault_path: Path | None = None
     courses_dir: str = "Courses"
-    embedding_model: str | None = None
+    embedding_model: str = "Qwen/Qwen3-Embedding-0.6B"
     search_everything: bool = False
 
     @field_validator("courses_dir")
