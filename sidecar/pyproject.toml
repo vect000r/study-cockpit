@@ -5,6 +5,7 @@ description = "Study Cockpit sidecar: local API, CLI and MCP server"
 requires-python = ">=3.12,<3.14"
 license = "MIT"
 dependencies = [
+    "docling>=2.159.1",
     "fastapi>=0.115",
     "httpx>=0.28",
     "platformdirs>=4.3",
