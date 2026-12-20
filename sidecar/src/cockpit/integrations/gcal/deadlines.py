@@ -38,6 +38,13 @@ def tag_of(course: Course) -> str:
     return course.calendar_tag or course.name
 
 
+def find_course(courses: list[Course], name: str) -> Course:
+    for course in courses:
+        if course.name == name:
+            return course
+    raise LookupError(name)
+
+
 def moment(due: str) -> datetime:
     parsed = datetime.fromisoformat(due)
     return parsed if parsed.tzinfo else parsed.astimezone()
@@ -154,3 +161,38 @@ class DeadlineService:
             link=None,
             repo_link=repo_link,
         )
+
+    async def owned_event(self, event_id: str) -> tuple[str, dict]:
+        calendar_id = await self.calendar_id()
+        event = await self.api.get_event(calendar_id, event_id)
+        if "cockpit_id" not in event.get("extendedProperties", {}).get("private", {}):
+            raise GoogleError("not_editable")
+        return calendar_id, event
+
+    async def update(
+        self,
+        event_id: str,
+        courses: list[Course],
+        title: str | None,
+        course: str | None,
+        due: str | None,
+        all_day: bool | None,
+        repo_link: str | None,
+    ) -> Deadline:
+        calendar_id, event = await self.owned_event(event_id)
+        private = event["extendedProperties"]["private"]
+        current = to_deadline(event)
+        chosen = find_course(courses, course or private.get("cockpit_course", ""))
+        patch: dict = {
+            "summary": f"[{tag_of(chosen)}] {title or current.title}",
+            **details(chosen, repo_link if repo_link is not None else private.get("cockpit_repo")),
+        }
+        patch["extendedProperties"]["private"]["cockpit_id"] = private["cockpit_id"]
+        if due is not None:
+            patch.update(time_fields(due, current.all_day if all_day is None else all_day))
+        updated = await self.api.patch_event(calendar_id, event_id, patch)
+        return to_deadline(updated) or current
+
+    async def delete(self, event_id: str) -> None:
+        calendar_id, _event = await self.owned_event(event_id)
+        await self.api.delete_event(calendar_id, event_id)
