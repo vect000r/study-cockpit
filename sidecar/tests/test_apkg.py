@@ -66,6 +66,19 @@ def test_export_route_writes_the_package(api: TestClient, auth: dict, tmp_path: 
     assert reply.status_code == 200 and reply.json()["notes"] == 1 and target.is_file()
 
 
+def test_export_does_not_overwrite_unless_asked(
+    api: TestClient, auth: dict, tmp_path: Path
+) -> None:
+    target = tmp_path / "deck.apkg"
+    target.write_bytes(b"keep")
+    body = {"course": "Fizyka", "path": str(target)}
+    refused = api.post("/anki/export", headers=auth, json=body)
+    assert refused.status_code == 409 and refused.json()["detail"] == "export_exists"
+    assert target.read_bytes() == b"keep"
+    allowed = api.post("/anki/export", headers=auth, json={**body, "overwrite": True})
+    assert allowed.status_code == 200 and target.read_bytes() != b"keep"
+
+
 @pytest.mark.parametrize("name", ["deck.txt", "missing/deck.apkg", "relative.apkg", "vault/x.apkg"])
 def test_export_route_rejects_bad_paths(
     api: TestClient, auth: dict, tmp_path: Path, name: str

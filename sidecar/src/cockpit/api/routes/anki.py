@@ -20,6 +20,7 @@ class CourseRequest(BaseModel):
 
 class ExportRequest(CourseRequest):
     path: str
+    overwrite: bool = False
 
 
 class ExportResult(BaseModel):
@@ -63,5 +64,7 @@ def sync(body: CourseRequest, request: Request) -> SyncReport:
 @router.post("/anki/export")
 def export(body: ExportRequest, request: Request) -> ExportResult:
     target = export_target(request, body.path)
+    if target.exists() and not body.overwrite:
+        raise HTTPException(status_code=409, detail="export_exists")
     title, cards = course_cards(request, body.course)
     return ExportResult(path=str(target), notes=build_package(title, cards, target))

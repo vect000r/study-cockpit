@@ -18,6 +18,7 @@ class SyncReport(BaseModel):
     added: int = 0
     updated: int = 0
     unchanged: int = 0
+    moved: int = 0
     orphans: list[str] = []
     errors: list[str] = []
     synced_at: str | None = None
@@ -35,12 +36,15 @@ class Existing:
     note_id: int
     fields: dict[str, str]
     in_course: bool
+    deck: str | None = None
+    cards: tuple[int, ...] = ()
 
 
 @dataclass(frozen=True)
 class SyncPlan:
     to_add: list[Desired]
     to_update: list[tuple[int, Desired]]
+    to_move: list[tuple[str, tuple[int, ...], str]]
     unchanged: int
     orphans: list[str]
 
@@ -54,18 +58,21 @@ def desired_notes(course_title: str, cards: list[CardRecord]) -> list[Desired]:
 
 
 def plan_sync(desired: list[Desired], existing: dict[str, Existing]) -> SyncPlan:
-    to_add, to_update, unchanged = [], [], 0
+    to_add, to_update, to_move, unchanged = [], [], [], 0
     for note in desired:
         found = existing.get(note.id)
         if found is None:
             to_add.append(note)
-        elif found.fields == note.fields:
+            continue
+        if found.deck is not None and found.cards and found.deck != note.deck:
+            to_move.append((note.id, found.cards, note.deck))
+        if found.fields == note.fields:
             unchanged += 1
         else:
             to_update.append((found.note_id, note))
     wanted = {note.id for note in desired}
     orphans = sorted(id for id, found in existing.items() if found.in_course and id not in wanted)
-    return SyncPlan(to_add, to_update, unchanged, orphans)
+    return SyncPlan(to_add, to_update, to_move, unchanged, orphans)
 
 
 def anki_quote(text: str) -> str:
@@ -76,14 +83,25 @@ def anki_quote(text: str) -> str:
 def load_existing(anki: AnkiConnect, course_title: str) -> dict[str, Existing]:
     course_query = f"deck:{anki_quote(f'{DECK_ROOT}::{course_title.replace("::", ":")}')}"
     in_course = set(anki.find_notes(course_query))
-    result: dict[str, Existing] = {}
-    for info in anki.notes_info(anki.find_notes(f"note:{anki_quote(MODEL_NAME)}")):
-        fields = {name: value["value"] for name, value in info["fields"].items()}
-        if fields.get("CockpitId"):
-            result[fields["CockpitId"]] = Existing(
-                info["noteId"], fields, info["noteId"] in in_course
-            )
+    infos = anki.notes_info(anki.find_notes(f"note:{anki_quote(MODEL_NAME)}"))
+    try:
+        decks = deck_of_cards(anki, [card for info in infos for card in info.get("cards", [])])
+        result: dict[str, Existing] = {}
+        for info in infos:
+            fields = {name: value["value"] for name, value in info["fields"].items()}
+            if fields.get("CockpitId"):
+                cards = tuple(info.get("cards", []))
+                deck = decks.get(cards[0]) if cards else None
+                result[fields["CockpitId"]] = Existing(
+                    info["noteId"], fields, info["noteId"] in in_course, deck, cards
+                )
+    except (KeyError, TypeError, AttributeError) as error:
+        raise AnkiError("anki_bad_response") from error
     return result
+
+
+def deck_of_cards(anki: AnkiConnect, card_ids: list[int]) -> dict[int, str]:
+    return {item["cardId"]: item["deckName"] for item in anki.cards_info(card_ids)}
 
 
 def run_sync(anki: AnkiConnect, course_title: str, cards: list[CardRecord]) -> SyncReport:
@@ -120,12 +138,26 @@ def run_sync(anki: AnkiConnect, course_title: str, cards: list[CardRecord]) -> S
             if error.code == "anki_unreachable":
                 raise
             report.errors.append(f"update_failed:{note.id}")
+    for card_id, card_ids, deck in plan.to_move:
+        try:
+            anki.change_deck(list(card_ids), deck)
+            report.moved += 1
+        except AnkiError as error:
+            if error.code == "anki_unreachable":
+                raise
+            report.errors.append(f"move_failed:{card_id}")
     return report
 
 
 def load_state(data_dir: Path) -> dict[str, str]:
     path = data_dir / SYNC_STATE
-    return json.loads(path.read_text(encoding="utf-8")) if path.is_file() else {}
+    try:
+        state = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+    if not isinstance(state, dict):
+        return {}
+    return {key: value for key, value in state.items() if isinstance(value, str)}
 
 
 def record_sync(data_dir: Path, course: str, when: datetime | None = None) -> str:

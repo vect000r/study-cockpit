@@ -86,7 +86,7 @@ describe("Cards", () => {
     await userEvent.click(screen.getByRole("button", { name: "Export .apkg" }));
     expect(apiPost.mock.calls[1].slice(0, 2)).toEqual([
       "/anki/export",
-      { course: "algebra", path: "/tmp/algebra.apkg" },
+      { course: "algebra", path: "/tmp/algebra.apkg", overwrite: true },
     ]);
     expect(await screen.findByText("Exported 4 cards.")).toBeTruthy();
   });
@@ -113,5 +113,14 @@ describe("Cards", () => {
       course: "algebra",
       from: { doc_id: "d1", pages: [3, 4] },
     });
+  });
+
+  it("explains an unexpected Anki answer", async () => {
+    apiPost.mockRejectedValue(new ApiError(502, "anki_bad_response"));
+    renderCards();
+    await userEvent.click(screen.getByRole("button", { name: "Sync to Anki" }));
+    expect((await screen.findByRole("alert")).textContent).toContain(
+      "AnkiConnect add-on is installed",
+    );
   });
 });
