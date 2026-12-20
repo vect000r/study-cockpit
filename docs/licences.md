@@ -12,6 +12,8 @@ Audit for PKG-01. Licences were read from the package registries (PyPI and npm) 
 | Docling | MIT | Parses PDF, DOCX, PPTX, HTML and Markdown into text with page and box provenance; its HybridChunker splits sources |
 | docling-layout-heron (model) | Apache-2.0 | Layout analysis inside Docling |
 | docling-models (models) | CDLA-Permissive-2.0 and Apache-2.0 | Table and layout models inside Docling |
+| EasyOCR | Apache-2.0 | Optional OCR with Polish and English models, used by Docling when OCR is on (checked in the installed package metadata on 2026-12-20) |
+| python-bidi | LGPL (PyPI classifier) | Pulled in by EasyOCR; used unmodified as an imported library |
 | pypdfium2 | BSD-3-Clause or Apache-2.0 (bundled PDFium is BSD-3-Clause) | PDF rendering and text extraction for Docling; the replacement for PyMuPDF |
 | LanceDB | Apache-2.0 | Embedded vector, full-text and hybrid index |
 | sentence-transformers | Apache-2.0 | Runs the embedding models |

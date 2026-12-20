@@ -3,6 +3,7 @@ from typing import Protocol
 
 from pydantic import BaseModel
 
+SUPPORTED_SUFFIXES = (".pdf", ".docx", ".pptx", ".html", ".htm", ".md")
 PDF_SUFFIX = ".pdf"
 
 
@@ -34,6 +35,20 @@ class Block(BaseModel):
     md_end: int
     kind: str
     self_ref: str | None = None
+
+
+class IngestResult(BaseModel):
+    doc_id: str
+    course: str
+    title: str
+    slug: str
+    markdown_path: Path
+    source_path: Path
+    provenance_path: Path
+    pages: int | None
+    parser: str
+    blocks: list[Block]
+    skipped: bool = False
 
 
 class Converter(Protocol):
