@@ -2,8 +2,8 @@ from pydantic import BaseModel, Field
 
 
 class CardSource(BaseModel):
-    slug: str = Field(min_length=1)
-    title: str = Field(min_length=1)
+    slug: str = Field(pattern=r"^[^\s#|\[\]]+$")
+    title: str = Field(pattern=r"^[^|\[\]]+$")
     page: int = Field(ge=1)
     quote: str = Field(min_length=1)
 

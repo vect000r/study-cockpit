@@ -3,6 +3,7 @@ from pathlib import Path
 import pytest
 from hypothesis import given
 from hypothesis import strategies as st
+from pydantic import ValidationError
 
 from cockpit.flashcards.format import Document
 from cockpit.flashcards.models import CardSource, NewCard
@@ -95,6 +96,18 @@ def test_crlf_files_keep_their_line_endings() -> None:
 def test_unrepresentable_text_is_rejected(bad: str) -> None:
     with pytest.raises(ValueError):
         Document("").append([NewCard(front=bad, back="A")], "#flashcards/x/y")
+
+
+@pytest.mark.parametrize("slug", ["a\nb", "a b", "a#b", "a|b", "a]b", "a[b", ""])
+def test_source_slug_cannot_forge_lines(slug: str) -> None:
+    with pytest.raises(ValidationError):
+        CardSource(slug=slug, title="T", page=1, quote="q")
+
+
+@pytest.mark.parametrize("title", ["a|b", "a]]b", "[a", ""])
+def test_source_title_cannot_break_the_link(title: str) -> None:
+    with pytest.raises(ValidationError):
+        CardSource(slug="s", title=title, page=1, quote="q")
 
 
 @given(st.lists(st.sampled_from(LINE_PARTS), max_size=14), st.sampled_from(["\n", "\r\n"]))
