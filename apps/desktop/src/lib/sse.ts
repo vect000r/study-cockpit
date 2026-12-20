@@ -20,9 +20,13 @@ export function parseChatFrames(buffer: string): { events: ChatEvent[]; rest: st
       .map((line) => line.slice(5).replace(/^ /, ""))
       .join("\n");
     if (name && data) {
-      const parsed = chatEventSchema.safeParse({ event: name, data: JSON.parse(data) });
-      if (parsed.success) {
-        events.push(parsed.data);
+      try {
+        const parsed = chatEventSchema.safeParse({ event: name, data: JSON.parse(data) });
+        if (parsed.success) {
+          events.push(parsed.data);
+        }
+      } catch {
+        continue;
       }
     }
   }
@@ -58,6 +62,7 @@ export async function streamChat(
   for (;;) {
     const { done, value } = await reader.read();
     if (done) {
+      parseChatFrames(`${buffer}\n\n`).events.forEach(onEvent);
       return;
     }
     const parsed = parseChatFrames(buffer + value);
