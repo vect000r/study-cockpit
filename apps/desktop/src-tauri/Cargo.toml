@@ -1,0 +1,17 @@
+[package]
+name = "study-cockpit"
+version = "0.1.0"
+description = "Local-first study cockpit"
+edition = "2021"
+license = "MIT"
+publish = false
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+process-wrap = { version = "11.1.0", features = ["std", "process-group", "job-object", "kill-on-drop"] }
+serde = { version = "1.0.230", features = ["derive"] }
+serde_json = "1.0.157"
+tauri = { version = "2", features = [] }
+tauri-plugin-dialog = "2"
