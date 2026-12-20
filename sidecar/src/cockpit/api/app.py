@@ -5,10 +5,14 @@ from fastapi.responses import JSONResponse
 
 from cockpit import __version__
 from cockpit.api import health
+from cockpit.api.routes import config, courses
 from cockpit.api.security import ALLOWED_ORIGINS, HostGuard, TokenGuard, allowed_hosts
+from cockpit.config.store import ConfigStore
+from cockpit.settings import Settings
 
 
-def create_app(token: str, port: int) -> FastAPI:
+def create_app(token: str, port: int, settings: Settings | None = None) -> FastAPI:
+    settings = settings or Settings()
     app = FastAPI(
         title="Study Cockpit sidecar",
         version=__version__,
@@ -16,7 +20,11 @@ def create_app(token: str, port: int) -> FastAPI:
         redoc_url=None,
         openapi_url=None,
     )
+    app.state.settings = settings
+    app.state.store = ConfigStore(settings.data_dir)
     app.include_router(health.router)
+    app.include_router(config.router)
+    app.include_router(courses.router)
 
     @app.exception_handler(Exception)
     async def hide_error(_request: Request, _error: Exception) -> JSONResponse:
