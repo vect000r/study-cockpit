@@ -72,6 +72,8 @@ export default function Repos() {
         </div>
       )}
       {ghProblem && <p role="alert">{hint}</p>}
+      {refresh.isError && <p role="alert">Could not refresh the repositories.</p>}
+      {unlink.isError && <p role="alert">Could not unlink the repository.</p>}
       {repos.isError && <p role="alert">Could not load the repositories.</p>}
       {course && repos.isSuccess && list.length === 0 && (
         <p className="empty">No repositories linked to this course yet.</p>

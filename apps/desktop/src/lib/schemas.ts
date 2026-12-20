@@ -185,7 +185,7 @@ export const repoEntrySchema = z.object({
     .optional(),
   open_issues: z.number(),
   open_prs: z.number(),
-  ci: z.enum(["success", "failure", "none"]),
+  ci: z.enum(["success", "failure", "none"]).catch("none"),
   deadline: deadlineSchema.nullable().optional(),
   error: z.string().nullable().optional(),
 });
