@@ -34,3 +34,7 @@ packages = ["src/cockpit"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+markers = [
+    "docling: needs Docling models",
+    "slow: slow tests that may download models",
+]
