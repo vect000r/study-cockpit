@@ -94,6 +94,8 @@ select:focus-visible,
 .header {
   display: flex;
   justify-content: flex-end;
+  align-items: center;
+  gap: 1.5rem;
   padding: 0.75rem 1.5rem;
   border-bottom: 1px solid var(--border);
   background: var(--surface);
@@ -120,4 +122,37 @@ select:focus-visible,
 
 .empty {
   color: var(--muted);
+}
+
+.sidecar-status {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.pill {
+  padding: 0.125rem 0.625rem;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  font-size: 0.875rem;
+}
+
+.pill-ok {
+  background: var(--accent);
+  color: var(--accent-text);
+  border-color: var(--accent);
+}
+
+.pill-failed {
+  border-color: var(--text);
+  font-weight: 600;
+}
+
+.sidecar-status button {
+  padding: 0.25rem 0.75rem;
+  border-radius: var(--radius);
+  border: 1px solid var(--border);
+  background: var(--bg);
+  color: var(--text);
+  cursor: pointer;
 }
