@@ -1,4 +1,6 @@
+import os
 import re
+import tempfile
 from pathlib import Path
 
 from cockpit.vault.courses import FRONT_MATTER
@@ -40,4 +42,7 @@ def write_repos(manifest: Path, repos: list[str]) -> None:
     else:
         updated = "\n".join(replace_repos(match.group(1).splitlines(), repos))
         result = text[: match.start(1)] + updated + text[match.end(1) :]
-    manifest.write_text(result, encoding="utf-8")
+    handle, temp_name = tempfile.mkstemp(dir=manifest.parent, suffix=".tmp")
+    with os.fdopen(handle, "w", encoding="utf-8", newline="") as stream:
+        stream.write(result)
+    os.replace(temp_name, manifest)

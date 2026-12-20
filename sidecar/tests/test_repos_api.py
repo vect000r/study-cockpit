@@ -21,6 +21,7 @@ def test_front_matter_edit_keeps_other_keys(tmp_path: Path) -> None:
         "calendar_tag: f\n---\n# Body\n"
     )
     write_repos(manifest, [])
+    assert [entry.name for entry in tmp_path.iterdir()] == ["course.md"]
     assert manifest.read_text() == "---\ntitle: Fizyka\ncode: PHY\ncalendar_tag: f\n---\n# Body\n"
 
 
