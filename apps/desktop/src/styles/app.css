@@ -108,7 +108,14 @@ select:focus-visible,
   color: var(--muted);
 }
 
-.course-picker select {
+.course-picker label {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.course-picker select,
+.course-picker input {
   padding: 0.375rem 0.5rem;
   border-radius: var(--radius);
   border: 1px solid var(--border);
@@ -155,4 +162,59 @@ select:focus-visible,
   background: var(--bg);
   color: var(--text);
   cursor: pointer;
+}
+
+.course-picker button,
+.settings-list button,
+.content > section button {
+  padding: 0.25rem 0.75rem;
+  border-radius: var(--radius);
+  border: 1px solid var(--border);
+  background: var(--bg);
+  color: var(--text);
+  cursor: pointer;
+}
+
+.dialog {
+  position: fixed;
+  inset: 20% auto auto 50%;
+  transform: translateX(-50%);
+  padding: 1rem 1.5rem;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  color: var(--text);
+}
+
+.settings-list dd {
+  margin: 0 0 1rem;
+  display: flex;
+  gap: 0.75rem;
+  align-items: center;
+}
+
+.checklist {
+  list-style: none;
+  padding: 0;
+  display: grid;
+  gap: 0.5rem;
+}
+
+.checklist li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.75rem;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
+.check-missing {
+  border-color: var(--text);
+}
+
+.check-hint,
+.check-info {
+  color: var(--muted);
 }

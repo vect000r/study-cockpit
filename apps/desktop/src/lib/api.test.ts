@@ -41,6 +41,12 @@ describe("api client", () => {
     expect(init.body).toBe('{"name":"made"}');
   });
 
+  it("sends a json body on put", async () => {
+    const fetchMock = respond({ name: "kept" });
+    await createApi({ connection }).put("/config", { name: "kept" }, schema);
+    expect(fetchMock.mock.calls[0][1].method).toBe("PUT");
+  });
+
   it("maps an error response to an ApiError with status and code", async () => {
     respond({ detail: "Course already exists" }, 409);
     const failure = createApi({ connection }).get("/courses", schema);
