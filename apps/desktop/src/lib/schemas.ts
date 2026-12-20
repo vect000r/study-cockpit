@@ -15,7 +15,15 @@ export const configSchema = z.object({
   courses_dir: z.string(),
   embedding_model: z.string(),
   search_everything: z.boolean(),
+  llm_mode: z.enum(["plan", "api_key"]),
 });
+
+export const modeStateSchema = z.object({
+  mode: z.enum(["plan", "api_key"]),
+  key_set: z.boolean(),
+});
+
+export const testResultSchema = z.object({ ok: z.boolean(), code: z.string().nullable() });
 
 export const setupItemSchema = z.object({
   id: z.string(),
@@ -56,3 +64,5 @@ export type Job = z.infer<typeof jobSchema>;
 export type Source = z.infer<typeof sourceSchema>;
 
 export const IMPORT_EXTENSIONS = ["pdf", "docx", "pptx", "html", "htm", "md"];
+
+export type ModeState = z.infer<typeof modeStateSchema>;
