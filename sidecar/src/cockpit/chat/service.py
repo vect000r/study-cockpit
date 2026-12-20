@@ -87,11 +87,11 @@ class ChatService:
         backend.cancel()
         return True
 
-    def load(self, chunk_ids: list[str]) -> tuple[dict[str, Chunk], dict[str, str]]:
+    def load(self, chunk_ids: list[str]) -> tuple[dict[str, Chunk], dict[str, str], dict[str, str]]:
         store, _, _ = self.index.open()
         table = store.table("chunks")
         if table is None or not chunk_ids:
-            return {}, {}
+            return {}, {}, {}
         listed = ", ".join(quote(chunk_id) for chunk_id in chunk_ids[:MAX_CITED_CHUNKS])
         rows = table.search().where(f"chunk_id IN ({listed})").limit(MAX_CITED_CHUNKS).to_list()
         chunks = {
@@ -107,20 +107,30 @@ class ChatService:
             for row in rows
         }
         documents = ", ".join(quote(chunk.doc_id) for chunk in chunks.values())
-        paths = {}
+        paths: dict[str, str] = {}
+        titles: dict[str, str] = {}
         if chunks:
             found = store.table("documents").search().where(f"doc_id IN ({documents})").to_list()
             paths = {row["doc_id"]: link_target(row["path"]) for row in found}
-        return chunks, {cid: paths.get(chunk.doc_id, cid) for cid, chunk in chunks.items()}
+            titles = {row["doc_id"]: row["title"] for row in found}
+        return (
+            chunks,
+            {cid: paths.get(chunk.doc_id, cid) for cid, chunk in chunks.items()},
+            {cid: titles.get(chunk.doc_id, "") for cid, chunk in chunks.items()},
+        )
 
     def verify(self, reply: str, scope: list[str] | None) -> tuple[AnswerResult, dict[str, str]]:
         parsed = parse_answer(reply)
         wanted = {m.chunk_id for sentence in parsed.sentences for m in sentence.markers}
-        chunks, targets = self.load(sorted(wanted))
+        chunks, targets, titles = self.load(sorted(wanted))
         allowed = None
         if scope is not None:
             allowed = {cid for cid, chunk in chunks.items() if chunk.course in scope}
-        return apply_policy(parsed, chunks, allowed), targets
+        result = apply_policy(parsed, chunks, allowed)
+        for segment in result.segments:
+            for citation in segment.citations:
+                citation.title = titles.get(citation.chunk_id, "")
+        return result, targets
 
     def save(self, turn: Turn, final: Final, result: AnswerResult, targets: dict[str, str]) -> None:
         if turn.record is not None:
@@ -141,7 +151,13 @@ class ChatService:
             ),
         )
 
+    def release(self, turn: Turn) -> None:
+        with self.lock:
+            if self.active.get(turn.chat_id) is turn.backend:
+                del self.active[turn.chat_id]
+
     async def stream(self, turn: Turn) -> AsyncIterator[SseEvent]:
+        finished = False
         try:
             yield "progress", {"kind": "started", "chat_id": turn.chat_id}
             session = turn.record.session_id if turn.record else None
@@ -159,14 +175,21 @@ class ChatService:
                 elif isinstance(event, Final):
                     final = event
                 elif isinstance(event, ErrorEvent):
+                    finished = True
                     yield "error", {"code": event.code}
                     return
+            finished = True
             if final is None:
                 yield "error", {"code": "no_answer"}
                 return
-            result, targets = await asyncio.to_thread(self.verify, final.text, turn.scope)
-            await asyncio.to_thread(self.save, turn, final, result, targets)
+            try:
+                result, targets = await asyncio.to_thread(self.verify, final.text, turn.scope)
+                await asyncio.to_thread(self.save, turn, final, result, targets)
+            except Exception:
+                yield "error", {"code": "internal"}
+                return
             yield "answer", {"chat_id": turn.chat_id, "result": result.model_dump(mode="json")}
         finally:
-            with self.lock:
-                self.active.pop(turn.chat_id, None)
+            if not finished:
+                threading.Thread(target=turn.backend.cancel, daemon=True).start()
+            self.release(turn)

@@ -22,7 +22,7 @@ def test_stream_ends_with_located_answer_and_transcript_links(tmp_path: Path) ->
     name, data = events[-1]
     assert name == "answer" and data["result"]["status"] == "answered"
     citation = data["result"]["segments"][0]["citations"][0]
-    assert citation["locations"][0]["page"] == 1
+    assert citation["locations"][0]["page"] == 1 and citation["title"] == "Kwasy"
     assert [item["reason"] for item in data["result"]["dropped"]] == ["no_citation"]
     transcript = next((vault / "Courses" / "Chemia" / "Chats").glob("*.md")).read_text("utf-8")
     assert "[[Sources/Kwasy#page=1|p. 1]]" in transcript and "> Kwas solny reaguje" in transcript

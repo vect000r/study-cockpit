@@ -2,6 +2,7 @@ import json
 import os
 import tempfile
 import threading
+import time
 from pathlib import Path
 
 from cockpit.chat.models import ChatRecord
@@ -14,10 +15,22 @@ class ChatStore:
 
     def load(self) -> dict[str, ChatRecord]:
         try:
-            raw = json.loads(self.path.read_text(encoding="utf-8"))
-            return {key: ChatRecord.model_validate(value) for key, value in raw.items()}
-        except (OSError, ValueError, AttributeError):
+            text = self.path.read_text(encoding="utf-8")
+        except OSError:
             return {}
+        try:
+            raw = json.loads(text)
+            return {key: ChatRecord.model_validate(value) for key, value in raw.items()}
+        except (ValueError, AttributeError):
+            self.back_up()
+            return {}
+
+    def back_up(self) -> None:
+        backup = self.path.with_name(f"chats.corrupt-{time.time_ns()}.json")
+        try:
+            os.replace(self.path, backup)
+        except OSError:
+            return
 
     def get(self, chat_id: str) -> ChatRecord | None:
         with self.lock:

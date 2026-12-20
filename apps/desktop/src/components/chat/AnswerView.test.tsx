@@ -10,7 +10,7 @@ const quote = "Kwas solny reaguje z zasadą";
 const answered: AnswerResult = {
   status: "answered",
   segments: [
-    { text: "Kwas reaguje.", citations: [{ chunk_id: "c1", quote, locations: [{ page: 12, bboxes: [] }] }] },
+    { text: "Kwas reaguje.", citations: [{ chunk_id: "c1", title: "Kwasy", quote, locations: [{ page: 12, bboxes: [] }] }] },
     { text: "Powstaje sól.", citations: [] },
   ],
   dropped: [{ text: "Zmyślone zdanie.", reason: "no_citation" }],
@@ -21,7 +21,7 @@ describe("AnswerView", () => {
     const open = vi.fn();
     render(<AnswerView result={answered} onOpenCitation={open} />);
     expect(screen.getByText(/Powstaje sól/)).toBeInTheDocument();
-    const chip = screen.getByRole("button", { name: /p\. 12/ });
+    const chip = screen.getByRole("button", { name: /Kwasy, p\. 12/ });
     expect(chip).toHaveAttribute("title", quote);
     await userEvent.click(chip);
     expect(open).toHaveBeenCalledWith(answered.segments[0].citations[0]);

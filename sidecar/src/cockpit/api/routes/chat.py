@@ -4,6 +4,7 @@ from collections.abc import AsyncIterator
 
 from fastapi import APIRouter, HTTPException, Request
 from fastapi.responses import StreamingResponse
+from starlette.background import BackgroundTask
 
 from cockpit.api.routes.courses import vault_of
 from cockpit.chat.models import ChatRequest
@@ -33,7 +34,9 @@ async def chat(body: ChatRequest, request: Request) -> StreamingResponse:
         async for event, data in service.stream(turn):
             yield frame(event, data)
 
-    return StreamingResponse(events(), media_type="text/event-stream")
+    return StreamingResponse(
+        events(), media_type="text/event-stream", background=BackgroundTask(service.release, turn)
+    )
 
 
 @router.post("/chat/{chat_id}/cancel", status_code=202)
