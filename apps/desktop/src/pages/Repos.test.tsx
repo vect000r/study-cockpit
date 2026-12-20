@@ -1,11 +1,13 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import { ApiError } from "../lib/api";
 import Repos from "./Repos";
 
 const apiGet = vi.fn();
+const apiPost = vi.fn();
 const apiDelete = vi.fn();
 const openUrl = vi.fn();
 
@@ -13,6 +15,7 @@ vi.mock("../lib/api", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../lib/api")>()),
   api: {
     get: (...args: unknown[]) => apiGet(...args),
+    post: (...args: unknown[]) => apiPost(...args),
     delete: (...args: unknown[]) => apiDelete(...args),
   },
 }));
@@ -39,7 +42,29 @@ const linkedRepo = {
   error: null,
 };
 
+const mine = [
+  {
+    repo: "me/fizyka-lab",
+    description: "Labs",
+    is_private: false,
+    is_archived: true,
+    updated_at: "2026-04-01T00:00:00Z",
+    url: "u1",
+    suggested: true,
+  },
+  {
+    repo: "me/alpha",
+    description: null,
+    is_private: true,
+    is_archived: false,
+    updated_at: "2026-05-01T00:00:00Z",
+    url: "u2",
+    suggested: false,
+  },
+];
+
 function answer(path: string, entries: unknown[] = [linkedRepo]) {
+  if (path.startsWith("/repos/mine")) return Promise.resolve(mine);
   if (path.startsWith("/repos")) return Promise.resolve(entries);
   return Promise.resolve([]);
 }
@@ -117,5 +142,80 @@ describe("Repos", () => {
         String(call[0]).endsWith("&refresh=true"),
       ),
     ).toBe(true);
+  });
+
+  it("lists suggested repos first with badges, filters, and links on click", async () => {
+    apiGet.mockImplementation((path: string) => answer(path));
+    apiPost.mockResolvedValue({});
+    renderRepos();
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Link a repository" }),
+    );
+    const dialog = await screen.findByRole("dialog", {
+      name: "Link a repository",
+    });
+    const names = (await within(dialog).findAllByRole("listitem")).map(
+      (item) => within(item).getAllByRole("button")[0].textContent,
+    );
+    expect(names).toEqual(["me/fizyka-lab", "me/alpha"]);
+    expect(within(dialog).getByText("suggested")).toBeTruthy();
+    expect(within(dialog).getByText("archived")).toBeTruthy();
+    expect(within(dialog).getByText("private")).toBeTruthy();
+    await userEvent.type(
+      within(dialog).getByLabelText("Search your repositories"),
+      "alp",
+    );
+    expect(
+      within(dialog).queryByRole("button", { name: "me/fizyka-lab" }),
+    ).toBeNull();
+    await userEvent.click(
+      within(dialog).getByRole("button", { name: "me/alpha" }),
+    );
+    expect(apiPost.mock.calls[0].slice(0, 2)).toEqual([
+      "/repos/link",
+      { course: "Fizyka", repo: "me/alpha" },
+    ]);
+  });
+
+  it("validates the manual owner/name input", async () => {
+    apiGet.mockImplementation((path: string) => answer(path));
+    apiPost.mockResolvedValue({});
+    renderRepos();
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Link a repository" }),
+    );
+    const input = await screen.findByLabelText("Or enter owner/name");
+    await userEvent.type(input, "not a repo");
+    expect(screen.getByText("Use the form owner/name.")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Link" })).toBeDisabled();
+    await userEvent.clear(input);
+    await userEvent.type(input, "me/two");
+    await userEvent.click(screen.getByRole("button", { name: "Link" }));
+    expect(apiPost.mock.calls[0].slice(0, 2)).toEqual([
+      "/repos/link",
+      { course: "Fizyka", repo: "me/two" },
+    ]);
+  });
+
+  it("shows the hint in the picker when gh is signed out", async () => {
+    apiGet.mockImplementation((path: string) =>
+      path.startsWith("/repos/mine")
+        ? Promise.reject(new ApiError(503, "gh_auth"))
+        : path.startsWith("/setup")
+          ? Promise.resolve([
+              { id: "gh", ok: false, detail: "x", hint: "Sign in to gh" },
+            ])
+          : answer(path),
+    );
+    renderRepos();
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Link a repository" }),
+    );
+    const dialog = await screen.findByRole("dialog", {
+      name: "Link a repository",
+    });
+    expect((await within(dialog).findByRole("alert")).textContent).toBe(
+      "Sign in to gh",
+    );
   });
 });
