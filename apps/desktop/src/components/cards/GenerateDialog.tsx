@@ -29,7 +29,9 @@ export default function GenerateDialog({ course, origin, onClose }: Props) {
   const [style, setStyle] = useState("basic");
   const [deck, setDeck] = useState("");
   const [saved, setSaved] = useState<number | null>(null);
+  const [usedDeck, setUsedDeck] = useState("");
   const generate = useMutation({
+    onMutate: () => setUsedDeck(deck.trim()),
     mutationFn: () =>
       api.post(
         "/cards/generate",
@@ -84,11 +86,11 @@ export default function GenerateDialog({ course, origin, onClose }: Props) {
         </p>
       )}
       {saved !== null && <p role="status">{saved} cards saved.</p>}
-      {generate.data && saved === null && (
+      {generate.data && (
         <ProposalList
           generated={generate.data}
           course={course}
-          deck={deck.trim()}
+          deck={usedDeck}
           onSaved={setSaved}
         />
       )}

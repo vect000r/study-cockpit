@@ -27,6 +27,18 @@ describe("AnswerView", () => {
     expect(open).toHaveBeenCalledWith(answered.segments[0].citations[0]);
   });
 
+  it("offers Make cards with the cited chunk ids", async () => {
+    const make = vi.fn();
+    render(<AnswerView result={answered} onOpenCitation={vi.fn()} onMakeCards={make} />);
+    await userEvent.click(screen.getByRole("button", { name: "Make cards" }));
+    expect(make).toHaveBeenCalledWith(["c1"]);
+  });
+
+  it("hides Make cards when nothing handles it", () => {
+    render(<AnswerView result={answered} onOpenCitation={vi.fn()} />);
+    expect(screen.queryByRole("button", { name: "Make cards" })).toBeNull();
+  });
+
   it("collapses the dropped claims behind a summary", () => {
     render(<AnswerView result={answered} onOpenCitation={vi.fn()} />);
     const summary = screen.getByText("1 claim removed: no supporting passage");
