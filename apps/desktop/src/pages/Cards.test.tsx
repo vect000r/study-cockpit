@@ -36,7 +36,9 @@ beforeEach(() => {
   vi.resetAllMocks();
   apiGet.mockImplementation((path: string) =>
     Promise.resolve(
-      path.startsWith("/sources")
+      path.startsWith("/anki/status")
+        ? { synced_at: "2026-12-20T10:00:00+00:00" }
+        : path.startsWith("/sources")
         ? [{ doc_id: "d1", title: "Kwasy", source_file: "k.pdf", pages: 10 }]
         : [
             {
@@ -96,7 +98,7 @@ describe("Cards", () => {
     const table = await screen.findByRole("table", { name: "Kwasy" });
     expect(table.textContent).toContain("What is HCl?");
     expect(table.textContent).toContain("Kwasy p. 3");
-    expect(table.textContent).toContain("not synced");
+    expect(table.textContent).toContain("last sync 2026-12-20");
   });
 
   it("makes cards from the chosen source and pages", async () => {
@@ -122,5 +124,29 @@ describe("Cards", () => {
     expect((await screen.findByRole("alert")).textContent).toContain(
       "AnkiConnect add-on is installed",
     );
+  });
+
+  it("says not synced when Anki was never synced", async () => {
+    apiGet.mockImplementation((path: string) =>
+      Promise.resolve(
+        path.startsWith("/anki/status")
+          ? { synced_at: null }
+          : path.startsWith("/sources")
+            ? []
+            : [
+                {
+                  id: "1",
+                  course: "algebra",
+                  deck: "Kwasy",
+                  front: "f",
+                  back: "b",
+                  source: null,
+                },
+              ],
+      ),
+    );
+    renderCards();
+    const table = await screen.findByRole("table", { name: "Kwasy" });
+    expect(table.textContent).toContain("not synced");
   });
 });

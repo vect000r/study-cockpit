@@ -5,7 +5,7 @@ from pydantic import BaseModel
 
 from cockpit.anki.apkg import build_package
 from cockpit.anki.connect import AnkiConnect, AnkiError
-from cockpit.anki.sync import SyncReport, record_sync, run_sync
+from cockpit.anki.sync import SyncReport, load_state, record_sync, run_sync
 from cockpit.api.routes.courses import vault_of
 from cockpit.flashcards.models import CardRecord
 from cockpit.flashcards.store import CardStore
@@ -21,6 +21,10 @@ class CourseRequest(BaseModel):
 class ExportRequest(CourseRequest):
     path: str
     overwrite: bool = False
+
+
+class SyncStatus(BaseModel):
+    synced_at: str | None
 
 
 class ExportResult(BaseModel):
@@ -47,6 +51,12 @@ def export_target(request: Request, raw: str) -> Path:
     if not target.parent.is_dir():
         raise HTTPException(status_code=422, detail="Invalid export path")
     return target
+
+
+@router.get("/anki/status")
+def status(course: str, request: Request) -> SyncStatus:
+    course_cards(request, course)
+    return SyncStatus(synced_at=load_state(request.app.state.settings.data_dir).get(course))
 
 
 @router.post("/anki/sync")

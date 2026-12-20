@@ -2,7 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { z } from "zod";
 
 import { api } from "../../lib/api";
-import { cardRecordSchema } from "../../lib/schemas";
+import { ankiStatusSchema, cardRecordSchema } from "../../lib/schemas";
 
 const cardsSchema = z.array(cardRecordSchema);
 
@@ -13,6 +13,13 @@ export default function CardTable({ course, refreshKey }: { course: string; refr
     enabled: course !== "",
     retry: false,
   });
+  const status = useQuery({
+    queryKey: ["anki-status", course, refreshKey],
+    queryFn: () => api.get(`/anki/status?course=${encodeURIComponent(course)}`, ankiStatusSchema),
+    enabled: course !== "",
+    retry: false,
+  });
+  const syncedAt = status.data?.synced_at ?? null;
   if (!course) {
     return <p className="empty">Pick a course to see its cards.</p>;
   }
@@ -45,7 +52,7 @@ export default function CardTable({ course, refreshKey }: { course: string; refr
                   <td>{card.front}</td>
                   <td>{card.back}</td>
                   <td>{card.source ? `${card.source.title} p. ${card.source.page}` : ""}</td>
-                  <td>not synced</td>
+                  <td>{syncedAt ? `last sync ${syncedAt.slice(0, 10)}` : "not synced"}</td>
                 </tr>
               ))}
           </tbody>
