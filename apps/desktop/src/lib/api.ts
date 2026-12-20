@@ -26,7 +26,7 @@ export interface ApiOptions {
   timeoutMs?: number;
 }
 
-async function sidecarConnection(): Promise<Connection> {
+export async function sidecarConnection(): Promise<Connection> {
   const info = await getSidecarInfo();
   if (info.state !== "ready") {
     throw new ApiError(0, info.state);
