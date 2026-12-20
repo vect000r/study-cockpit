@@ -9,6 +9,7 @@ dependencies = [
     "easyocr>=1.7.2",
     "fastapi>=0.115",
     "httpx>=0.28",
+    "lancedb==0.42.1",
     "platformdirs>=4.3",
     "pydantic>=2.9",
     "pydantic-settings>=2.6",
