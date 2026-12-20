@@ -16,7 +16,6 @@ from cockpit.api.routes import (
     courses,
     ingest,
     llm,
-    repos,
     search,
     setup,
     source_files,
@@ -117,7 +116,6 @@ def create_app(
     app.include_router(anki.router)
     app.include_router(chat.router)
     app.include_router(llm.router)
-    app.include_router(repos.router)
 
     @app.exception_handler(Exception)
     async def hide_error(_request: Request, _error: Exception) -> JSONResponse:
