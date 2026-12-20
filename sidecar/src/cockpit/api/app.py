@@ -8,8 +8,23 @@ from fastapi.responses import JSONResponse
 
 from cockpit import __version__
 from cockpit.api import health
-from cockpit.api.routes import config, courses, ingest, search, setup, sources
+from cockpit.api.routes import (
+    anki,
+    cards,
+    chat,
+    config,
+    courses,
+    ingest,
+    llm,
+    search,
+    setup,
+    source_files,
+    sources,
+)
+from cockpit.api.routes.llm import stored_key
 from cockpit.api.security import ALLOWED_ORIGINS, HostGuard, TokenGuard, allowed_hosts
+from cockpit.chat.service import ChatService
+from cockpit.chat.state import ChatStore
 from cockpit.config.store import ConfigStore
 from cockpit.index.chunker import make_hybrid_chunker
 from cockpit.index.embedder import Embedder, QwenEmbedder
@@ -18,6 +33,8 @@ from cockpit.ingest.convert import convert
 from cockpit.ingest.jobs import JobQueue
 from cockpit.ingest.models import IngestError, IngestResult
 from cockpit.ingest.worker import DEFAULT_CONVERTER
+from cockpit.llm.backend import ChatBackend
+from cockpit.llm.claude_cli import ClaudeCliBackend, RunLimiter
 from cockpit.settings import Settings
 
 
@@ -28,6 +45,7 @@ def create_app(
     converter: str = DEFAULT_CONVERTER,
     embedder_factory: Callable[[str], Embedder] | None = None,
     chunker_factory: Callable[[str], object] | None = None,
+    backend_factory: Callable[[], ChatBackend] | None = None,
 ) -> FastAPI:
     settings = settings or Settings()
     app = FastAPI(
@@ -69,13 +87,35 @@ def create_app(
         or (lambda model: make_hybrid_chunker(model, settings.chunk_max_tokens, models_dir)),
     )
     app.state.jobs = JobQueue(run_ingest, app.state.index.on_ingest_done)
+    app.state.limiter = RunLimiter(settings.chat_runs_per_hour)
+
+    def vault_now() -> Path | None:
+        return app.state.store.load().vault_path or settings.vault_path
+
+    app.state.backend_factory = backend_factory or (
+        lambda: ClaudeCliBackend(
+            settings,
+            vault_now,
+            app.state.limiter,
+            lambda: app.state.store.load().llm_mode,
+            stored_key,
+        )
+    )
+    app.state.chat = ChatService(
+        app.state.index, app.state.backend_factory, ChatStore(settings.data_dir)
+    )
     app.include_router(health.router)
     app.include_router(config.router)
     app.include_router(courses.router)
     app.include_router(setup.router)
     app.include_router(ingest.router)
     app.include_router(sources.router)
+    app.include_router(source_files.router)
     app.include_router(search.router)
+    app.include_router(cards.router)
+    app.include_router(anki.router)
+    app.include_router(chat.router)
+    app.include_router(llm.router)
 
     @app.exception_handler(Exception)
     async def hide_error(_request: Request, _error: Exception) -> JSONResponse:

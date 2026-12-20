@@ -58,6 +58,14 @@ describe("api client", () => {
     await expect(failure).rejects.toBeInstanceOf(ApiError);
   });
 
+  it("reads the code from an error object body", async () => {
+    respond({ error: { code: "bad_model_output" } }, 502);
+    await expect(createApi({ connection }).get("/x", schema)).rejects.toMatchObject({
+      status: 502,
+      code: "bad_model_output",
+    });
+  });
+
   it("falls back to a generic code when the error body is not json", async () => {
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response("boom", { status: 500 })));
     await expect(createApi({ connection }).get("/x", schema)).rejects.toMatchObject({

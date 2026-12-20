@@ -1,0 +1,3 @@
+{"type":"assistant","message":{"content":[{"type":"tool_use","id":"1","name":"a","input":{}}]}}
+{"type":"assistant","message":{"content":[{"type":"tool_use","id":"2","name":"a","input":{}}]}}
+{"type":"assistant","message":{"content":[{"type":"tool_use","id":"3","name":"a","input":{}}]}}

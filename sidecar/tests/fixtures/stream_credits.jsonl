@@ -1,0 +1,2 @@
+{"type":"system","subtype":"init","session_id":"s-2"}
+{"type":"rate_limit_event","rate_limit_info":{"errorCode":"credits_required"}}

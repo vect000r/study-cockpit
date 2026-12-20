@@ -15,7 +15,15 @@ export const configSchema = z.object({
   courses_dir: z.string(),
   embedding_model: z.string(),
   search_everything: z.boolean(),
+  llm_mode: z.enum(["plan", "api_key"]),
 });
+
+export const modeStateSchema = z.object({
+  mode: z.enum(["plan", "api_key"]),
+  key_set: z.boolean(),
+});
+
+export const testResultSchema = z.object({ ok: z.boolean(), code: z.string().nullable() });
 
 export const setupItemSchema = z.object({
   id: z.string(),
@@ -56,3 +64,93 @@ export type Job = z.infer<typeof jobSchema>;
 export type Source = z.infer<typeof sourceSchema>;
 
 export const IMPORT_EXTENSIONS = ["pdf", "docx", "pptx", "html", "htm", "md"];
+
+export const syncReportSchema = z.object({
+  added: z.number(),
+  updated: z.number(),
+  unchanged: z.number(),
+  moved: z.number().default(0),
+  orphans: z.array(z.string()),
+  errors: z.array(z.string()),
+  synced_at: z.string().nullable(),
+});
+
+export const exportResultSchema = z.object({ path: z.string(), notes: z.number() });
+
+export type ModeState = z.infer<typeof modeStateSchema>;
+
+export const citationSchema = z.object({
+  chunk_id: z.string(),
+  title: z.string().default(""),
+  quote: z.string(),
+  locations: z.array(z.object({ page: z.number().nullable(), bboxes: z.array(z.array(z.number())) })),
+});
+
+export const answerResultSchema = z.object({
+  status: z.enum(["answered", "refused"]),
+  segments: z.array(z.object({ text: z.string(), citations: z.array(citationSchema) })),
+  dropped: z.array(z.object({ text: z.string(), reason: z.string() })),
+});
+
+export const chatEventSchema = z.discriminatedUnion("event", [
+  z.object({
+    event: z.literal("progress"),
+    data: z.object({ kind: z.string(), chat_id: z.string().optional(), name: z.string().optional() }),
+  }),
+  z.object({
+    event: z.literal("answer"),
+    data: z.object({ chat_id: z.string(), result: answerResultSchema }),
+  }),
+  z.object({ event: z.literal("error"), data: z.object({ code: z.string() }) }),
+]);
+
+export type Citation = z.infer<typeof citationSchema>;
+export type AnswerResult = z.infer<typeof answerResultSchema>;
+export type ChatEvent = z.infer<typeof chatEventSchema>;
+
+export const proposalSchema = z.object({
+  front: z.string(),
+  back: z.string(),
+  chunk_id: z.string(),
+  quote: z.string(),
+  page: z.number().nullable(),
+  slug: z.string(),
+  title: z.string(),
+  duplicate: z.boolean(),
+});
+
+export const rejectedSchema = z.object({
+  front: z.string(),
+  back: z.string(),
+  chunk_id: z.string(),
+  quote: z.string(),
+  reason: z.string(),
+});
+
+export const generatedSchema = z.object({
+  proposals: z.array(proposalSchema),
+  rejected: z.array(rejectedSchema),
+});
+
+export const cardRecordSchema = z.object({
+  id: z.string().nullable(),
+  course: z.string(),
+  deck: z.string(),
+  front: z.string(),
+  back: z.string(),
+  source: z
+    .object({ slug: z.string(), title: z.string(), page: z.number(), quote: z.string() })
+    .nullable(),
+});
+
+export const ankiStatusSchema = z.object({ synced_at: z.string().nullable() });
+
+export const acceptedSchema = z.object({
+  added: z.array(cardRecordSchema),
+  rejected: z.array(rejectedSchema),
+});
+
+export type Proposal = z.infer<typeof proposalSchema>;
+export type Rejected = z.infer<typeof rejectedSchema>;
+export type Generated = z.infer<typeof generatedSchema>;
+export type CardRecord = z.infer<typeof cardRecordSchema>;

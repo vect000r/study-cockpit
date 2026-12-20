@@ -60,8 +60,7 @@ def list_sources(request: Request, course: str) -> list[Source]:
     return course_sources(root, course)
 
 
-@router.get("/sources/{doc_id}")
-def get_source(doc_id: str, request: Request) -> Source:
+def find_source(doc_id: str, request: Request) -> Source:
     if not DOC_ID.fullmatch(doc_id):
         raise HTTPException(status_code=404, detail="Unknown source")
     vault, courses_dir = vault_of(request)
@@ -73,3 +72,8 @@ def get_source(doc_id: str, request: Request) -> Source:
             if source.doc_id == doc_id:
                 return source
     raise HTTPException(status_code=404, detail="Unknown source")
+
+
+@router.get("/sources/{doc_id}")
+def get_source(doc_id: str, request: Request) -> Source:
+    return find_source(doc_id, request)

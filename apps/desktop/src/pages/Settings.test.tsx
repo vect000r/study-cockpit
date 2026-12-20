@@ -25,6 +25,7 @@ const config = {
   courses_dir: "Courses",
   embedding_model: "Qwen/Qwen3-Embedding-0.6B",
   search_everything: false,
+  llm_mode: "plan",
 };
 
 const checks = [
