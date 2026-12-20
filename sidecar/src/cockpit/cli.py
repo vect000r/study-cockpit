@@ -55,7 +55,3 @@ def serve(port: Annotated[int, typer.Option(min=0, max=65535)] = 0) -> None:
         server.run(sockets=[sock])
     finally:
         application.state.index.stop_watching()
-
-
-def mcp_stub() -> None:
-    return None
