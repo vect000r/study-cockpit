@@ -154,3 +154,46 @@ export type Proposal = z.infer<typeof proposalSchema>;
 export type Rejected = z.infer<typeof rejectedSchema>;
 export type Generated = z.infer<typeof generatedSchema>;
 export type CardRecord = z.infer<typeof cardRecordSchema>;
+
+export const deadlineSchema = z.object({
+  title: z.string(),
+  days_left: z.number(),
+});
+
+export const repoEntrySchema = z.object({
+  repo: z.string(),
+  url: z.string(),
+  default_branch: z.string().nullable().optional(),
+  last_commit: z
+    .object({
+      sha: z.string(),
+      message: z.string(),
+      date: z.string().nullable().optional(),
+    })
+    .nullable()
+    .optional(),
+  open_issues: z.number(),
+  open_prs: z.number(),
+  ci: z.enum(["success", "failure", "none"]),
+  deadline: deadlineSchema.nullable().optional(),
+  error: z.string().nullable().optional(),
+});
+
+export const mineEntrySchema = z.object({
+  repo: z.string(),
+  description: z.string().nullable().optional(),
+  is_private: z.boolean(),
+  is_archived: z.boolean(),
+  updated_at: z.string(),
+  url: z.string(),
+  suggested: z.boolean(),
+});
+
+export const repoEntriesSchema = z.array(repoEntrySchema);
+export const mineEntriesSchema = z.array(mineEntrySchema);
+
+export type RepoEntry = z.infer<typeof repoEntrySchema>;
+export type MineEntry = z.infer<typeof mineEntrySchema>;
+
+export const REPO_NAME =
+  /^[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})\/(?!\.{1,2}$)[A-Za-z0-9._-]{1,100}$/;

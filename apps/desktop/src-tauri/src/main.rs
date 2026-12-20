@@ -25,6 +25,7 @@ fn sidecar_restart(state: State<'_, Arc<SidecarState>>) {
 fn main() {
     let app = tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
+        .plugin(tauri_plugin_opener::init())
         .manage(Arc::new(SidecarState::new()))
         .invoke_handler(tauri::generate_handler![sidecar_info, sidecar_restart])
         .setup(|app| {
