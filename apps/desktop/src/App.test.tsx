@@ -1,13 +1,24 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { createMemoryRouter, RouterProvider } from "react-router-dom";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import { appRoutes } from "./routes";
 
+vi.mock("./lib/sidecar", () => ({
+  getSidecarInfo: () => Promise.resolve({ state: "starting" }),
+  restartSidecar: () => Promise.resolve(),
+}));
+
 function renderApp(initialPath = "/") {
   const router = createMemoryRouter(appRoutes, { initialEntries: [initialPath] });
-  render(<RouterProvider router={router} />);
+  const client = new QueryClient();
+  render(
+    <QueryClientProvider client={client}>
+      <RouterProvider router={router} />
+    </QueryClientProvider>,
+  );
 }
 
 describe("App shell", () => {

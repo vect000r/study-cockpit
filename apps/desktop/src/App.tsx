@@ -1,6 +1,7 @@
 import { Outlet } from "react-router-dom";
 
 import Sidebar from "./components/Sidebar";
+import SidecarStatus from "./components/SidecarStatus";
 
 export default function App() {
   return (
@@ -8,6 +9,7 @@ export default function App() {
       <Sidebar />
       <div className="main">
         <header className="header">
+          <SidecarStatus />
           <label className="course-picker">
             <span>Course</span>
             <select disabled defaultValue="">

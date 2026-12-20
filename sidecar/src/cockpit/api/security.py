@@ -5,7 +5,7 @@ from starlette.types import ASGIApp, Receive, Scope, Send
 
 OPEN_ROUTE = ("GET", "/health")
 BEARER_PREFIX = "Bearer "
-ALLOWED_ORIGINS = ["tauri://localhost", "http://tauri.localhost"]
+ALLOWED_ORIGINS = ["tauri://localhost", "http://tauri.localhost", "http://127.0.0.1:1420"]
 
 
 def allowed_hosts(port: int) -> frozenset[str]:
