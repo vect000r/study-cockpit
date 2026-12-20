@@ -4,15 +4,17 @@ import { useState } from "react";
 import { api } from "../../lib/api";
 import { docIdOf, fetchSidecar } from "../../lib/files";
 import { configSchema, sourceSchema, type Citation } from "../../lib/schemas";
+import type { Origin } from "../cards/GenerateDialog";
 import MarkdownSpanView from "./MarkdownSpanView";
 import PdfView from "./PdfView";
 
 interface Props {
   citation: Citation;
   onClose: () => void;
+  onMakeCards?: (course: string, origin: Origin) => void;
 }
 
-export default function SourcePane({ citation, onClose }: Props) {
+export default function SourcePane({ citation, onClose, onMakeCards }: Props) {
   const docId = docIdOf(citation.chunk_id);
   const location = citation.locations.find((entry) => entry.page !== null);
   const [scale, setScale] = useState(1);
@@ -68,6 +70,19 @@ export default function SourcePane({ citation, onClose }: Props) {
             onChange={(event) => setPage(Math.max(1, Number(event.target.value) || 1))}
           />
         </div>
+      )}
+      {onMakeCards && source.data && (
+        <button
+          type="button"
+          onClick={() =>
+            onMakeCards(
+              source.data.course,
+              isPdf ? { doc_id: docId, pages: [current] } : { doc_id: docId },
+            )
+          }
+        >
+          {isPdf ? `Make cards from page ${current}` : "Make cards from this source"}
+        </button>
       )}
       {vaultName && note && (
         <a href={`obsidian://open?vault=${encodeURIComponent(vaultName)}&file=${encodeURIComponent(note)}`}>
