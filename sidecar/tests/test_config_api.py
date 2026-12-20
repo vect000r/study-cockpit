@@ -58,3 +58,9 @@ def test_put_keeps_stored_study_calendar_id(api: TestClient, data_dir: Path, aut
     api.put("/config", json={"courses_dir": "Courses"}, headers=auth)
     api.put("/config", json={"courses_dir": "Courses", "study_calendar_id": "other"}, headers=auth)
     assert api.get("/config", headers=auth).json()["study_calendar_id"] == "stored"
+
+
+def test_put_keeps_stored_read_calendars(api: TestClient, data_dir: Path, auth) -> None:
+    ConfigStore(data_dir).save(Config(read_calendars=["a", "b"]))
+    api.put("/config", json={"courses_dir": "Courses", "read_calendars": ["x"]}, headers=auth)
+    assert api.get("/config", headers=auth).json()["read_calendars"] == ["a", "b"]
