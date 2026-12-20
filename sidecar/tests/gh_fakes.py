@@ -6,6 +6,8 @@ from pathlib import Path
 
 import pytest
 
+from cockpit.integrations.github import gh
+
 WINDOWS = sys.platform == "win32"
 FAKE = Path(__file__).parent / "fixtures" / "fake_gh.py"
 
@@ -14,7 +16,7 @@ def install_fake_gh(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, mode: str =
     directory = tmp_path / "bin"
     directory.mkdir(exist_ok=True)
     if WINDOWS:
-        (directory / "gh.cmd").write_text(f'@"{sys.executable}" "{FAKE}" %*\r\n')
+        monkeypatch.setattr(gh, "gh_command", lambda: [sys.executable, str(FAKE)])
     else:
         script = directory / "gh"
         script.write_text(f'#!/bin/sh\nexec "{sys.executable}" "{FAKE}" "$@"\n')

@@ -22,13 +22,18 @@ def valid_repo(name: str) -> bool:
     return REPO_PATTERN.fullmatch(name) is not None
 
 
-def run_gh(args: list[str], timeout: float = GH_TIMEOUT_SECONDS) -> Any:
+def gh_command() -> list[str]:
     binary = shutil.which("gh")
     if binary is None:
         raise GhError("gh_missing")
+    return [binary]
+
+
+def run_gh(args: list[str], timeout: float = GH_TIMEOUT_SECONDS) -> Any:
+    command = gh_command()
     try:
         result = subprocess.run(
-            [binary, *args], capture_output=True, text=True, timeout=timeout, check=False
+            [*command, *args], capture_output=True, text=True, timeout=timeout, check=False
         )
     except subprocess.TimeoutExpired as error:
         raise GhError("gh_timeout") from error
