@@ -3,6 +3,7 @@ import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import { CourseProvider } from "../lib/course";
 import CoursePicker from "./CoursePicker";
 
 const apiGet = vi.fn();
@@ -20,7 +21,9 @@ const algebra = { name: "algebra", title: "Algebra", repos: [] };
 function renderPicker() {
   render(
     <QueryClientProvider client={new QueryClient()}>
-      <CoursePicker />
+      <CourseProvider>
+        <CoursePicker />
+      </CourseProvider>
     </QueryClientProvider>,
   );
 }
