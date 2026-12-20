@@ -1,3 +1,4 @@
+import contextlib
 from fastapi import APIRouter, HTTPException, Request
 from pydantic import BaseModel, SecretStr
 
@@ -88,9 +89,10 @@ async def test_run(request: Request) -> TestResult:
         lambda: config.llm_mode,
         stored_key,
     )
-    async for event in backend.start(TEST_PROMPT, None, None):
-        if isinstance(event, Final):
-            return TestResult(ok=True)
-        if isinstance(event, ErrorEvent):
-            return TestResult(ok=False, code=event.code)
+    async with contextlib.aclosing(backend.start(TEST_PROMPT, None, None)) as events:
+        async for event in events:
+            if isinstance(event, Final):
+                return TestResult(ok=True)
+            if isinstance(event, ErrorEvent):
+                return TestResult(ok=False, code=event.code)
     return TestResult(ok=False, code="no_result")
