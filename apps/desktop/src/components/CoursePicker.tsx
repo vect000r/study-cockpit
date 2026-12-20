@@ -1,12 +1,14 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState, type FormEvent } from "react";
 
+
 import { api } from "../lib/api";
+import { useCourse } from "../lib/course";
 import { courseSchema, coursesSchema } from "../lib/schemas";
 
 export default function CoursePicker() {
   const queryClient = useQueryClient();
-  const [selected, setSelected] = useState("");
+  const { course: selected, setCourse: setSelected } = useCourse();
   const [creating, setCreating] = useState(false);
   const [name, setName] = useState("");
   const courses = useQuery({

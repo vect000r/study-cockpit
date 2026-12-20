@@ -29,3 +29,7 @@ export const setupStatusSchema = z.array(setupItemSchema);
 
 export type Course = z.infer<typeof courseSchema>;
 export type Config = z.infer<typeof configSchema>;
+
+export const submittedSchema = z.object({ job_ids: z.array(z.string()) });
+
+export const IMPORT_EXTENSIONS = ["pdf", "docx", "pptx", "html", "htm", "md"];

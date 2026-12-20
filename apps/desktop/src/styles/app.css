@@ -218,3 +218,16 @@ select:focus-visible,
 .check-info {
   color: var(--muted);
 }
+
+.dropzone {
+  display: grid;
+  gap: 0.5rem;
+  justify-items: start;
+  padding: 1rem 1.5rem;
+  border: 2px dashed var(--border);
+  border-radius: var(--radius);
+}
+
+.dropzone.hovering {
+  border-color: var(--text);
+}
