@@ -60,7 +60,7 @@ def test_only_the_local_hosts_with_the_right_port_are_accepted(client, auth):
 
 
 def test_cors_allows_the_tauri_origins(client):
-    for origin in ("tauri://localhost", "http://tauri.localhost"):
+    for origin in ("tauri://localhost", "http://tauri.localhost", "http://127.0.0.1:1420"):
         response = client.get("/health", headers={"Origin": origin})
 
         assert response.headers["access-control-allow-origin"] == origin
