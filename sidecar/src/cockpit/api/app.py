@@ -8,7 +8,7 @@ from fastapi.responses import JSONResponse
 
 from cockpit import __version__
 from cockpit.api import health
-from cockpit.api.routes import cards, config, courses, ingest, search, setup, sources
+from cockpit.api.routes import anki, cards, config, courses, ingest, search, setup, sources
 from cockpit.api.security import ALLOWED_ORIGINS, HostGuard, TokenGuard, allowed_hosts
 from cockpit.config.store import ConfigStore
 from cockpit.index.chunker import make_hybrid_chunker
@@ -77,6 +77,7 @@ def create_app(
     app.include_router(sources.router)
     app.include_router(search.router)
     app.include_router(cards.router)
+    app.include_router(anki.router)
 
     @app.exception_handler(Exception)
     async def hide_error(_request: Request, _error: Exception) -> JSONResponse:

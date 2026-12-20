@@ -8,6 +8,7 @@ dependencies = [
     "docling>=2.159.1",
     "easyocr>=1.7.2",
     "fastapi>=0.115",
+    "genanki>=0.13.1",
     "httpx>=0.28",
     "lancedb==0.42.1",
     "mcp>=1.9,<2",
