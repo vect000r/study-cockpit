@@ -5,6 +5,7 @@ from pathlib import Path
 
 from pydantic import BaseModel, field_validator
 
+from cockpit.llm.modes import LlmMode
 from cockpit.vault.paths import safe_name
 
 
@@ -13,6 +14,7 @@ class Config(BaseModel):
     courses_dir: str = "Courses"
     embedding_model: str = "Qwen/Qwen3-Embedding-0.6B"
     search_everything: bool = False
+    llm_mode: LlmMode = "plan"
 
     @field_validator("courses_dir")
     @classmethod

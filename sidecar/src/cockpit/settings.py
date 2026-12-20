@@ -29,3 +29,4 @@ class Settings(BaseSettings):
     chat_timeout_seconds: float = 300
     chat_runs_per_hour: int = 20
     chat_max_turns: int = 12
+    chat_max_budget_usd: float | None = None
