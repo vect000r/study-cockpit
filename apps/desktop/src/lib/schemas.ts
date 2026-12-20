@@ -42,7 +42,19 @@ export const calendarDeadlineSchema = z.object({
   all_day: z.boolean(),
   link: z.string().nullable(),
   repo_link: z.string().nullable(),
+  source: z.string().optional(),
+  calendar: z.string().nullable().optional(),
+  read_only: z.boolean().optional(),
 });
+export const calendarItemSchema = z.object({
+  id: z.string(),
+  summary: z.string(),
+  color: z.string().nullable(),
+  primary: z.boolean(),
+  selected: z.boolean(),
+});
+export const calendarItemsSchema = z.array(calendarItemSchema);
+export type CalendarItem = z.infer<typeof calendarItemSchema>;
 export type CalendarDeadline = z.infer<typeof calendarDeadlineSchema>;
 export const deadlinesSchema = z.array(calendarDeadlineSchema);
 

@@ -27,7 +27,12 @@ export default function DeadlineList({ rows, now, onEdit, onDelete }: Props) {
           <ul>
             {group.rows.map((row) => (
               <li key={row.id}>
-                <strong>{row.title}</strong> <span>{row.course}</span>{" "}
+                <strong>{row.title}</strong> <span>{row.course ?? "Other"}</span>{" "}
+                {row.read_only && (
+                  <>
+                    <span>{row.calendar}</span> <span>external</span>{" "}
+                  </>
+                )}
                 <span>{when(row)}</span>{" "}
                 <span>{daysLabel(daysLeft(row, now))}</span>
                 {row.link && (
@@ -38,12 +43,16 @@ export default function DeadlineList({ rows, now, onEdit, onDelete }: Props) {
                     Open in Google Calendar
                   </button>
                 )}
-                <button type="button" onClick={() => onEdit(row)}>
-                  Edit
-                </button>
-                <button type="button" onClick={() => onDelete(row)}>
-                  Delete
-                </button>
+                {!row.read_only && (
+                  <>
+                    <button type="button" onClick={() => onEdit(row)}>
+                      Edit
+                    </button>
+                    <button type="button" onClick={() => onDelete(row)}>
+                      Delete
+                    </button>
+                  </>
+                )}
               </li>
             ))}
           </ul>
