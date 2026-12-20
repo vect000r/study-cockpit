@@ -18,6 +18,7 @@ from cockpit.api.routes import (
     llm,
     search,
     setup,
+    source_files,
     sources,
 )
 from cockpit.api.routes.llm import stored_key
@@ -109,6 +110,7 @@ def create_app(
     app.include_router(setup.router)
     app.include_router(ingest.router)
     app.include_router(sources.router)
+    app.include_router(source_files.router)
     app.include_router(search.router)
     app.include_router(cards.router)
     app.include_router(anki.router)
