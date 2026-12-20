@@ -15,6 +15,7 @@ from pathlib import Path
 import psutil
 
 from cockpit.llm.backend import ChatEvent, ErrorEvent, Final, ToolCall
+from cockpit.llm.modes import LlmMode, child_env
 from cockpit.llm.prompts import CITATION_RULES
 from cockpit.llm.stream import StreamParser
 from cockpit.settings import Settings
@@ -40,6 +41,8 @@ FLAGS = {
     "system_prompt": "--append-system-prompt",
     "max_turns": "--max-turns",
     "resume": "--resume",
+    "bare": "--bare",
+    "max_budget": "--max-budget-usd",
 }
 PROBE_TIMEOUT_SECONDS = 15
 HOUR_SECONDS = 3600
@@ -75,7 +78,12 @@ def probe_max_turns(binary: str) -> bool:
 
 
 def build_argv(
-    binary: str, mcp_config: Path, max_turns: int | None, session_id: str | None
+    binary: str,
+    mcp_config: Path,
+    max_turns: int | None,
+    session_id: str | None,
+    bare: bool = False,
+    max_budget: float | None = None,
 ) -> list[str]:
     argv = [
         binary,
@@ -98,6 +106,10 @@ def build_argv(
         FLAGS["system_prompt"],
         CITATION_RULES,
     ]
+    if bare:
+        argv.append(FLAGS["bare"])
+    if max_budget is not None:
+        argv += [FLAGS["max_budget"], str(max_budget)]
     if max_turns is not None:
         argv += [FLAGS["max_turns"], str(max_turns)]
     if session_id:
@@ -167,7 +179,11 @@ def kill_tree(pid: int) -> None:
 
 def failure_code(stderr: str) -> str:
     lowered = stderr.lower()
-    return "not_signed_in" if "log in" in lowered or "login" in lowered else "claude_failed"
+    if "log in" in lowered or "login" in lowered:
+        return "not_signed_in"
+    if "api key" in lowered or "x-api-key" in lowered:
+        return "api_key_invalid"
+    return "claude_failed"
 
 
 class ClaudeCliBackend:
@@ -176,9 +192,13 @@ class ClaudeCliBackend:
         settings: Settings,
         vault: Callable[[], Path | None],
         limiter: RunLimiter | None = None,
+        llm_mode: Callable[[], LlmMode] = lambda: "plan",
+        api_key: Callable[[], str | None] = lambda: None,
     ) -> None:
         self.settings = settings
         self.vault = vault
+        self.llm_mode = llm_mode
+        self.api_key = api_key
         self.limiter = limiter or RunLimiter(settings.chat_runs_per_hour)
         self.process: asyncio.subprocess.Process | None = None
         self.cancelled = False
@@ -199,6 +219,13 @@ class ClaudeCliBackend:
         if vault is None:
             yield ErrorEvent(code="vault_missing")
             return
+        env = None
+        if self.llm_mode() == "api_key":
+            key = self.api_key()
+            if not key:
+                yield ErrorEvent(code="api_key_missing")
+                return
+            env = child_env(key)
         if not self.limiter.acquire():
             yield ErrorEvent(code="rate_limited")
             return
@@ -211,11 +238,19 @@ class ClaudeCliBackend:
                 turns = self.settings.chat_max_turns
             config = write_mcp_config(config_dir, vault, scope)
             self.process = await asyncio.create_subprocess_exec(
-                *build_argv(binary, config, turns, session_id),
+                *build_argv(
+                    binary,
+                    config,
+                    turns,
+                    session_id,
+                    bare=env is not None,
+                    max_budget=self.settings.chat_max_budget_usd,
+                ),
                 stdin=asyncio.subprocess.PIPE,
                 stdout=asyncio.subprocess.PIPE,
                 stderr=asyncio.subprocess.PIPE,
                 cwd=workdir,
+                env=env,
                 limit=STREAM_LINE_LIMIT,
             )
             async for event in self.events(prompt, count_tools=turns is None):

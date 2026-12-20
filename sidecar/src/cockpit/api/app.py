@@ -8,7 +8,7 @@ from fastapi.responses import JSONResponse
 
 from cockpit import __version__
 from cockpit.api import health
-from cockpit.api.routes import config, courses, ingest, search, setup, sources
+from cockpit.api.routes import config, courses, ingest, llm, search, setup, sources
 from cockpit.api.security import ALLOWED_ORIGINS, HostGuard, TokenGuard, allowed_hosts
 from cockpit.config.store import ConfigStore
 from cockpit.index.chunker import make_hybrid_chunker
@@ -18,6 +18,7 @@ from cockpit.ingest.convert import convert
 from cockpit.ingest.jobs import JobQueue
 from cockpit.ingest.models import IngestError, IngestResult
 from cockpit.ingest.worker import DEFAULT_CONVERTER
+from cockpit.llm.claude_cli import RunLimiter
 from cockpit.settings import Settings
 
 
@@ -68,6 +69,7 @@ def create_app(
         chunker_factory
         or (lambda model: make_hybrid_chunker(model, settings.chunk_max_tokens, models_dir)),
     )
+    app.state.limiter = RunLimiter(settings.chat_runs_per_hour)
     app.state.jobs = JobQueue(run_ingest, app.state.index.on_ingest_done)
     app.include_router(health.router)
     app.include_router(config.router)
@@ -76,6 +78,7 @@ def create_app(
     app.include_router(ingest.router)
     app.include_router(sources.router)
     app.include_router(search.router)
+    app.include_router(llm.router)
 
     @app.exception_handler(Exception)
     async def hide_error(_request: Request, _error: Exception) -> JSONResponse:

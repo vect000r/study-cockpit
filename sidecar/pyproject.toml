@@ -9,6 +9,7 @@ dependencies = [
     "easyocr>=1.7.2",
     "fastapi>=0.115",
     "httpx>=0.28",
+    "keyring>=25.7.0",
     "lancedb==0.42.1",
     "mcp>=1.9,<2",
     "platformdirs>=4.3",
