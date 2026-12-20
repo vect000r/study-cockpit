@@ -15,7 +15,15 @@ export const configSchema = z.object({
   courses_dir: z.string(),
   embedding_model: z.string(),
   search_everything: z.boolean(),
+  llm_mode: z.enum(["plan", "api_key"]),
 });
+
+export const modeStateSchema = z.object({
+  mode: z.enum(["plan", "api_key"]),
+  key_set: z.boolean(),
+});
+
+export const testResultSchema = z.object({ ok: z.boolean(), code: z.string().nullable() });
 
 export const setupItemSchema = z.object({
   id: z.string(),
@@ -67,3 +75,33 @@ export const syncReportSchema = z.object({
 });
 
 export const exportResultSchema = z.object({ path: z.string(), notes: z.number() });
+
+export type ModeState = z.infer<typeof modeStateSchema>;
+
+export const citationSchema = z.object({
+  chunk_id: z.string(),
+  quote: z.string(),
+  locations: z.array(z.object({ page: z.number().nullable(), bboxes: z.array(z.array(z.number())) })),
+});
+
+export const answerResultSchema = z.object({
+  status: z.enum(["answered", "refused"]),
+  segments: z.array(z.object({ text: z.string(), citations: z.array(citationSchema) })),
+  dropped: z.array(z.object({ text: z.string(), reason: z.string() })),
+});
+
+export const chatEventSchema = z.discriminatedUnion("event", [
+  z.object({
+    event: z.literal("progress"),
+    data: z.object({ kind: z.string(), chat_id: z.string().optional(), name: z.string().optional() }),
+  }),
+  z.object({
+    event: z.literal("answer"),
+    data: z.object({ chat_id: z.string(), result: answerResultSchema }),
+  }),
+  z.object({ event: z.literal("error"), data: z.object({ code: z.string() }) }),
+]);
+
+export type Citation = z.infer<typeof citationSchema>;
+export type AnswerResult = z.infer<typeof answerResultSchema>;
+export type ChatEvent = z.infer<typeof chatEventSchema>;

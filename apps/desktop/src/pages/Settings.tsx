@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { open } from "@tauri-apps/plugin-dialog";
 
+import ModelModeSettings from "../components/ModelModeSettings";
 import SetupChecklist from "../components/SetupChecklist";
 import { api } from "../lib/api";
 import { configSchema, type Config } from "../lib/schemas";
@@ -58,6 +59,7 @@ export default function Settings() {
         </dl>
       )}
       {save.isError && <p role="alert">Could not save the settings.</p>}
+      <ModelModeSettings />
       <SetupChecklist />
     </section>
   );
