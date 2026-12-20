@@ -15,6 +15,7 @@ class Config(BaseModel):
     embedding_model: str = "Qwen/Qwen3-Embedding-0.6B"
     search_everything: bool = False
     llm_mode: LlmMode = "plan"
+    study_calendar_id: str | None = None
 
     @field_validator("courses_dir")
     @classmethod
