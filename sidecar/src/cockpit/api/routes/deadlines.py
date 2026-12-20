@@ -40,6 +40,11 @@ class DeadlinePatch(BaseModel):
     repo_link: str | None = None
 
 
+def refuse_external(event_id: str) -> None:
+    if event_id.startswith("ext:"):
+        raise HTTPException(status_code=403, detail="read_only")
+
+
 def service_of(request: Request) -> DeadlineService:
     tokens = request.app.state.google
     try:
@@ -103,6 +108,7 @@ async def add_deadline(body: NewDeadline, request: Request) -> Deadline:
 
 @router.patch("/deadlines/{event_id}")
 async def edit_deadline(event_id: str, body: DeadlinePatch, request: Request) -> Deadline:
+    refuse_external(event_id)
     service = service_of(request)
     courses = courses_of(request)
     if body.course is not None:
@@ -121,6 +127,7 @@ async def edit_deadline(event_id: str, body: DeadlinePatch, request: Request) ->
 
 @router.delete("/deadlines/{event_id}", status_code=204)
 async def remove_deadline(event_id: str, request: Request) -> None:
+    refuse_external(event_id)
     service = service_of(request)
     try:
         await service.delete(event_id)
