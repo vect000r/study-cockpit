@@ -66,6 +66,8 @@ def get_source(doc_id: str, request: Request) -> Source:
         raise HTTPException(status_code=404, detail="Unknown source")
     vault, courses_dir = vault_of(request)
     root = safe_join(vault, courses_dir)
+    if not root.is_dir():
+        raise HTTPException(status_code=404, detail="Unknown source")
     for folder in sorted(entry for entry in root.iterdir() if entry.is_dir()):
         for source in course_sources(root, folder.name):
             if source.doc_id == doc_id:

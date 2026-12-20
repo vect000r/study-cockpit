@@ -81,7 +81,11 @@ class JobQueue:
             try:
                 job, path, ocr = self.pending.get(timeout=1)
             except queue.Empty:
-                return
+                with self.lock:
+                    if self.pending.empty():
+                        self.worker = None
+                        return
+                continue
             self.update(job, JobState.running)
             try:
                 result = self.run(path, job.course, ocr)
@@ -93,7 +97,10 @@ class JobQueue:
                 continue
             self.update(job, JobState.done, doc_id=result.doc_id)
             if self.on_done is not None:
-                self.on_done(result)
+                try:
+                    self.on_done(result)
+                except Exception:
+                    continue
 
     def update(self, job: Job, state: JobState, **fields: str) -> None:
         with self.lock:
