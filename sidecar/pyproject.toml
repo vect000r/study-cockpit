@@ -12,6 +12,7 @@ dependencies = [
     "platformdirs>=4.3",
     "pydantic>=2.9",
     "pydantic-settings>=2.6",
+    "sentence-transformers>=3.3",
     "typer>=0.15",
     "uvicorn>=0.32",
 ]
