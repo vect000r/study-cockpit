@@ -30,6 +30,29 @@ export const setupStatusSchema = z.array(setupItemSchema);
 export type Course = z.infer<typeof courseSchema>;
 export type Config = z.infer<typeof configSchema>;
 
+export const jobSchema = z.object({
+  id: z.string(),
+  course: z.string(),
+  file_name: z.string(),
+  state: z.enum(["queued", "running", "done", "failed"]),
+  error_code: z.string().nullable(),
+  doc_id: z.string().nullable(),
+});
+
 export const submittedSchema = z.object({ job_ids: z.array(z.string()) });
+
+export const sourceSchema = z.object({
+  doc_id: z.string(),
+  course: z.string(),
+  slug: z.string(),
+  title: z.string(),
+  source_file: z.string(),
+  pages: z.number().nullable(),
+});
+
+export const sourcesSchema = z.array(sourceSchema);
+
+export type Job = z.infer<typeof jobSchema>;
+export type Source = z.infer<typeof sourceSchema>;
 
 export const IMPORT_EXTENSIONS = ["pdf", "docx", "pptx", "html", "htm", "md"];

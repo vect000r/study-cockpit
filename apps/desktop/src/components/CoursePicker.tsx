@@ -1,7 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState, type FormEvent } from "react";
 
-
 import { api } from "../lib/api";
 import { useCourse } from "../lib/course";
 import { courseSchema, coursesSchema } from "../lib/schemas";

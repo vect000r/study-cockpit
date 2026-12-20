@@ -231,3 +231,18 @@ select:focus-visible,
 .dropzone.hovering {
   border-color: var(--text);
 }
+
+.job-list,
+.source-list {
+  list-style: none;
+  padding: 0;
+  display: grid;
+  gap: 0.5rem;
+}
+
+.job-list li,
+.source-list li {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+}
