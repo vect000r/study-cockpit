@@ -54,7 +54,7 @@ export function createApi(options: ApiOptions = {}) {
   const timeoutMs = options.timeoutMs ?? DEFAULT_TIMEOUT_MS;
 
   async function request<T>(
-    method: "GET" | "POST" | "PUT" | "DELETE",
+    method: "GET" | "POST" | "PUT" | "PATCH" | "DELETE",
     path: string,
     schema: z.ZodType<T>,
     body?: unknown,
@@ -79,6 +79,9 @@ export function createApi(options: ApiOptions = {}) {
     if (!response.ok) {
       throw new ApiError(response.status, await errorCode(response));
     }
+    if (response.status === 204) {
+      return schema.parse(undefined);
+    }
     return schema.parse(await response.json());
   }
 
@@ -88,6 +91,8 @@ export function createApi(options: ApiOptions = {}) {
       request("POST", path, schema, body),
     put: <T>(path: string, body: unknown, schema: z.ZodType<T>) =>
       request("PUT", path, schema, body),
+    patch: <T>(path: string, body: unknown, schema: z.ZodType<T>) =>
+      request("PATCH", path, schema, body),
     delete: <T>(path: string, schema: z.ZodType<T>) => request("DELETE", path, schema),
   };
 }

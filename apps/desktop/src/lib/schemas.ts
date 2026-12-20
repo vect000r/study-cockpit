@@ -34,6 +34,18 @@ export const googleStatusSchema = z.object({
 });
 export type GoogleStatus = z.infer<typeof googleStatusSchema>;
 
+export const calendarDeadlineSchema = z.object({
+  id: z.string(),
+  title: z.string(),
+  course: z.string().nullable(),
+  start: z.string(),
+  all_day: z.boolean(),
+  link: z.string().nullable(),
+  repo_link: z.string().nullable(),
+});
+export type CalendarDeadline = z.infer<typeof calendarDeadlineSchema>;
+export const deadlinesSchema = z.array(calendarDeadlineSchema);
+
 export const testResultSchema = z.object({ ok: z.boolean(), code: z.string().nullable() });
 
 export const setupItemSchema = z.object({
