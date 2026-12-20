@@ -29,7 +29,7 @@ function job(overrides: Partial<Job>): Job {
 beforeEach(() => {
   render(
     <QueryClientProvider client={new QueryClient()}>
-      <JobList />
+      <JobList course="algebra" />
     </QueryClientProvider>,
   );
 });
@@ -49,5 +49,12 @@ describe("JobList", () => {
   it("shows a plain message for a failed job", async () => {
     act(() => emit(job({ id: "2", file_name: "big.pdf", state: "failed", error_code: "too_large" })));
     expect(await screen.findByText("failed: file is too large")).toBeInTheDocument();
+  });
+
+  it("hides jobs of other courses", async () => {
+    act(() => emit(job({ id: "3", course: "physics", file_name: "other.pdf" })));
+    act(() => emit(job({ id: "4", file_name: "mine.pdf" })));
+    expect(await screen.findByText("mine.pdf")).toBeInTheDocument();
+    expect(screen.queryByText("other.pdf")).not.toBeInTheDocument();
   });
 });

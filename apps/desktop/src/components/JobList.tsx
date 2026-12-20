@@ -20,7 +20,7 @@ export function jobMessage(job: Job): string {
   return `failed: ${ERROR_TEXT[job.error_code ?? ""] ?? "import failed"}`;
 }
 
-export default function JobList() {
+export default function JobList({ course }: { course: string }) {
   const queryClient = useQueryClient();
   const [jobs, setJobs] = useState<Job[]>([]);
 
@@ -46,12 +46,13 @@ export default function JobList() {
     return () => controller.abort();
   }, [queryClient]);
 
-  if (jobs.length === 0) {
+  const visible = jobs.filter((job) => job.course === course);
+  if (visible.length === 0) {
     return null;
   }
   return (
     <ul className="job-list" aria-label="Import jobs">
-      {jobs.map((job) => (
+      {visible.map((job) => (
         <li key={job.id} data-state={job.state}>
           <span>{job.file_name}</span>
           <span>{jobMessage(job)}</span>

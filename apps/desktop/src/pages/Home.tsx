@@ -9,7 +9,7 @@ export default function Home() {
     <section>
       <h1>Home</h1>
       <ImportDropzone course={course} />
-      <JobList />
+      <JobList course={course} />
       <h2>Sources</h2>
       <SourceList course={course} />
     </section>
