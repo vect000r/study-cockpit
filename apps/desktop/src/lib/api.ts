@@ -49,7 +49,7 @@ export function createApi(options: ApiOptions = {}) {
   const timeoutMs = options.timeoutMs ?? DEFAULT_TIMEOUT_MS;
 
   async function request<T>(
-    method: "GET" | "POST" | "PUT",
+    method: "GET" | "POST" | "PUT" | "DELETE",
     path: string,
     schema: z.ZodType<T>,
     body?: unknown,
@@ -83,6 +83,7 @@ export function createApi(options: ApiOptions = {}) {
       request("POST", path, schema, body),
     put: <T>(path: string, body: unknown, schema: z.ZodType<T>) =>
       request("PUT", path, schema, body),
+    delete: <T>(path: string, schema: z.ZodType<T>) => request("DELETE", path, schema),
   };
 }
 
