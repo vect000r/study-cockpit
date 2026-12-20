@@ -8,6 +8,7 @@ dependencies = [
     "docling>=2.159.1",
     "easyocr>=1.7.2",
     "fastapi>=0.115",
+    "httpx>=0.28",
     "platformdirs>=4.3",
     "pydantic>=2.9",
     "pydantic-settings>=2.6",
@@ -21,9 +22,9 @@ cockpit-mcp = "cockpit.cli:mcp_stub"
 
 [dependency-groups]
 dev = [
-    "httpx>=0.28",
     "hypothesis>=6.120",
     "pytest>=8.3",
+    "respx>=0.22",
     "ruff>=0.8",
 ]
 
@@ -37,6 +38,6 @@ packages = ["src/cockpit"]
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 markers = [
-    "docling: runs the real Docling pipeline and needs its models",
-    "slow: needs model downloads or heavy compute",
+    "docling: needs Docling models",
+    "slow: slow tests that may download models",
 ]
