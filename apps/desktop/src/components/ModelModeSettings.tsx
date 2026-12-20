@@ -78,7 +78,7 @@ export default function ModelModeSettings() {
             Remove key
           </button>
         )}
-        <button type="button" onClick={() => test.mutate()}>
+        <button type="button" disabled={test.isPending} onClick={() => test.mutate()}>
           Test
         </button>
       </div>

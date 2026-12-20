@@ -74,4 +74,15 @@ describe("ModelModeSettings", () => {
     await userEvent.click(screen.getByRole("button", { name: "Test" }));
     expect(await screen.findByText("Test failed: api_key_missing")).toBeInTheDocument();
   });
+
+  it("disables Test while a test runs", async () => {
+    let finish: (value: { ok: boolean; code: null }) => void = () => {};
+    apiPost.mockReturnValueOnce(new Promise((resolve) => (finish = resolve)));
+    renderIt();
+    await userEvent.click(await screen.findByRole("button", { name: "Test" }));
+    expect(screen.getByRole("button", { name: "Test" })).toBeDisabled();
+    finish({ ok: true, code: null });
+    expect(await screen.findByText("Test passed")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Test" })).toBeEnabled();
+  });
 });
