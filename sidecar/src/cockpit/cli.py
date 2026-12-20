@@ -50,7 +50,3 @@ def serve(port: Annotated[int, typer.Option(min=0, max=65535)] = 0) -> None:
     stop_when_stdin_closes(server)
     print(json.dumps({"event": "ready", "port": bound_port, "token": token}), flush=True)
     server.run(sockets=[sock])
-
-
-def mcp_stub() -> None:
-    return None

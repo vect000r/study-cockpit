@@ -11,13 +11,15 @@ DOCUMENTS = {
 }
 
 
-def make_item(course: str, title: str, texts: list[str]) -> tuple[DocumentRecord, ChunkMaker]:
+def make_item(
+    course: str, title: str, texts: list[str], target: int = 1000
+) -> tuple[DocumentRecord, ChunkMaker]:
     body, blocks = assemble([RawBlock(text=text, kind="text", page=1) for text in texts])
     doc_id = f"{course}-{title}"
     record = DocumentRecord(
         doc_id=doc_id, course=course, path=f"{title}.md", kind=SOURCE, sha256=doc_id, title=title
     )
-    return record, lambda: pack_blocks(doc_id, course, body, blocks, 1000, 0)
+    return record, lambda: pack_blocks(doc_id, course, body, blocks, target, 0)
 
 
 def make_items() -> list[tuple[DocumentRecord, ChunkMaker]]:
