@@ -2,9 +2,9 @@ use std::io::Cursor;
 use std::path::Path;
 use std::time::Duration;
 
-use crate::sidecar::{
-    dev_command, parse_ready, read_ready, start, uv_program, LaunchCommand, Ready, SidecarError,
-};
+use crate::sidecar::{dev_command, parse_ready, read_ready, uv_program, Ready, SidecarError};
+#[cfg(unix)]
+use crate::sidecar::{start, LaunchCommand};
 
 const READY: &str = r#"{"event":"ready","port":4321,"token":"abc"}"#;
 
