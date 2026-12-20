@@ -1,8 +1,10 @@
-import re
 from collections.abc import Callable
 from typing import Any
 
+from cockpit.citations.models import Marker, Reason
+from cockpit.citations.verifier import check_marker
 from cockpit.index.embedder import Embedder
+from cockpit.index.models import Chunk
 from cockpit.index.schema import quote
 from cockpit.index.search import search
 from cockpit.index.store import IndexStore
@@ -11,17 +13,16 @@ MAX_K = 20
 MAX_QUERY_CHARS = 500
 MAX_CONTEXT = 2
 PASSAGE_COLUMNS = ["chunk_id", "doc_id", "course", "ord", "text", "heading_path", "first_page"]
-WHITESPACE = re.compile(r"\s+")
+VERIFY_REASONS = {
+    Reason.too_short: "quote_too_short",
+    Reason.not_found: "quote_not_in_chunk",
+}
 
 
 class ToolFailure(Exception):
     def __init__(self, code: str) -> None:
         super().__init__(code)
         self.code = code
-
-
-def normalise(text: str) -> str:
-    return WHITESPACE.sub(" ", text).strip()
 
 
 class CockpitTools:
@@ -136,9 +137,18 @@ class CockpitTools:
 
     def verify_quote(self, chunk_id: str, quote_text: str) -> dict[str, Any]:
         row = self.find_chunk(chunk_id)
-        needle = normalise(quote_text)
-        if not needle:
+        if not quote_text.strip():
             return {"ok": False, "reason": "empty_quote"}
-        if needle in normalise(row["text"]):
+        chunk = Chunk(
+            chunk_id=row["chunk_id"],
+            doc_id=row["doc_id"],
+            course=row["course"],
+            text=row["text"],
+            embed_text="",
+            heading_path=[],
+            spans=[],
+        )
+        check = check_marker(Marker(chunk_id=chunk_id, quote=quote_text), {chunk_id: chunk})
+        if check.ok:
             return {"ok": True, "reason": "exact_match"}
-        return {"ok": False, "reason": "quote_not_in_chunk"}
+        return {"ok": False, "reason": VERIFY_REASONS[check.reason]}
