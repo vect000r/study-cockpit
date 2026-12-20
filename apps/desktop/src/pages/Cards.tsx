@@ -22,6 +22,7 @@ export default function Cards() {
   const [refreshKey, setRefreshKey] = useState(0);
   const sync = useMutation({
     mutationFn: () => api.post("/anki/sync", { course }, syncReportSchema),
+    onSuccess: () => setRefreshKey((key) => key + 1),
   });
   const exportPackage = useMutation({
     mutationFn: async () => {

@@ -149,4 +149,24 @@ describe("Cards", () => {
     const table = await screen.findByRole("table", { name: "Kwasy" });
     expect(table.textContent).toContain("not synced");
   });
+
+  it("refreshes the Anki column after a sync", async () => {
+    apiPost.mockResolvedValue({
+      added: 1,
+      updated: 0,
+      unchanged: 0,
+      orphans: [],
+      errors: [],
+      synced_at: "now",
+    });
+    renderCards();
+    await screen.findByRole("table", { name: "Kwasy" });
+    const before = apiGet.mock.calls.filter((call) => String(call[0]).startsWith("/anki/status")).length;
+    await userEvent.click(screen.getByRole("button", { name: "Sync to Anki" }));
+    await screen.findByRole("status");
+    await vi.waitFor(() => {
+      const after = apiGet.mock.calls.filter((call) => String(call[0]).startsWith("/anki/status")).length;
+      expect(after).toBe(before + 1);
+    });
+  });
 });
