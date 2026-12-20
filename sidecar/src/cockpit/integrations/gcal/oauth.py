@@ -124,9 +124,12 @@ async def exchange_code(client: tuple[str, str], code: str, verifier: str, redir
     return response.json()
 
 
-async def authorize(tokens: GoogleTokens, listener: LoopbackListener, verifier: str, redirect: str):
+async def authorize(
+    tokens: GoogleTokens, listener: LoopbackListener, verifier: str, redirect: str
+) -> None:
     client = tokens.client()
     if client is None:
+        await listener.close()
         raise GoogleError("no_client")
     code = await listener.wait()
     body = await exchange_code(client, code, verifier, redirect)
