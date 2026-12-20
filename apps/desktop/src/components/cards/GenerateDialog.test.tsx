@@ -62,4 +62,35 @@ describe("GenerateDialog", () => {
       "Too many runs this hour.",
     );
   });
+
+  it("keeps the deck from generate time and the server notice after saving", async () => {
+    apiPost.mockResolvedValueOnce({
+      proposals: [
+        {
+          front: "one",
+          back: "b",
+          chunk_id: "c1",
+          quote: "some quoted words",
+          page: 1,
+          slug: "s",
+          title: "T",
+          duplicate: false,
+        },
+      ],
+      rejected: [],
+    });
+    apiPost.mockResolvedValueOnce({
+      added: [],
+      rejected: [
+        { front: "one", back: "b", chunk_id: "c1", quote: "q", reason: "bad_source" },
+      ],
+    });
+    renderIt();
+    await userEvent.type(screen.getByLabelText("Deck"), "Kwasy");
+    await userEvent.click(screen.getByRole("button", { name: "Generate" }));
+    await userEvent.type(screen.getByLabelText("Deck"), "2");
+    await userEvent.click(await screen.findByRole("button", { name: "Accept all valid" }));
+    expect(await screen.findByText(/Not saved: one/)).toBeVisible();
+    expect(apiPost.mock.calls[1][1]).toMatchObject({ deck: "Kwasy" });
+  });
 });
