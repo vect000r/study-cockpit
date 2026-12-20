@@ -8,7 +8,19 @@ from fastapi.responses import JSONResponse
 
 from cockpit import __version__
 from cockpit.api import health
-from cockpit.api.routes import cards, chat, config, courses, ingest, llm, search, setup, sources
+from cockpit.api.routes import (
+    anki,
+    cards,
+    chat,
+    config,
+    courses,
+    ingest,
+    llm,
+    search,
+    setup,
+    source_files,
+    sources,
+)
 from cockpit.api.routes.llm import stored_key
 from cockpit.api.security import ALLOWED_ORIGINS, HostGuard, TokenGuard, allowed_hosts
 from cockpit.chat.service import ChatService
@@ -98,8 +110,10 @@ def create_app(
     app.include_router(setup.router)
     app.include_router(ingest.router)
     app.include_router(sources.router)
+    app.include_router(source_files.router)
     app.include_router(search.router)
     app.include_router(cards.router)
+    app.include_router(anki.router)
     app.include_router(chat.router)
     app.include_router(llm.router)
 

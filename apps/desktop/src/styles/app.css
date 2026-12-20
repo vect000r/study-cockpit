@@ -269,3 +269,6 @@ select:focus-visible,
 .markdown-view { white-space: pre-wrap; }
 .pdf-page { margin: 0 auto 0.5rem; background: #fff; }
 .highlight-box { background: rgba(255, 220, 0, 0.35); }
+.proposal { display: grid; gap: 0.5rem; margin-bottom: 0.75rem; list-style: none; }
+.proposal.rejected { opacity: 0.5; }
+.badge { font-size: 0.75rem; border: 1px solid currentColor; border-radius: 0.5rem; padding: 0 0.4rem; }
