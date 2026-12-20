@@ -2,7 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useRef, useState } from "react";
 import { z } from "zod";
 
-import GenerateDialog from "../components/cards/GenerateDialog";
+import GenerateDialog, { type Origin } from "../components/cards/GenerateDialog";
 import Composer from "../components/chat/Composer";
 import MessageList, { type Turn } from "../components/chat/MessageList";
 import ScopeToggle from "../components/chat/ScopeToggle";
@@ -30,7 +30,7 @@ const FIXED_MESSAGES: Record<string, string> = {
 
 export default function Chat() {
   const { course } = useCourse();
-  const [cardChunks, setCardChunks] = useState<string[] | null>(null);
+  const [cardTarget, setCardTarget] = useState<{ course: string; origin: Origin } | null>(null);
   const config = useQuery({
     queryKey: ["config"],
     queryFn: () => api.get("/config", configSchema),
@@ -120,13 +120,13 @@ export default function Chat() {
           turns={turns}
           errorText={errorText}
           onOpenCitation={setOpened}
-          onMakeCards={course ? setCardChunks : undefined}
+          onMakeCards={course ? (ids) => setCardTarget({ course, origin: { chunk_ids: ids } }) : undefined}
         />
-        {cardChunks && (
+        {cardTarget && (
           <GenerateDialog
-            course={course}
-            origin={{ chunk_ids: cardChunks }}
-            onClose={() => setCardChunks(null)}
+            course={cardTarget.course}
+            origin={cardTarget.origin}
+            onClose={() => setCardTarget(null)}
           />
         )}
         <Composer
@@ -137,7 +137,10 @@ export default function Chat() {
         />
       </section>
       {opened && (
-        <SourcePane key={`${opened.chunk_id}:${opened.quote}`} citation={opened} onClose={() => setOpened(null)} />
+        <SourcePane key={`${opened.chunk_id}:${opened.quote}`} citation={opened}
+          onClose={() => setOpened(null)}
+          onMakeCards={(sourceCourse, origin) => setCardTarget({ course: sourceCourse, origin })}
+        />
       )}
     </div>
   );
