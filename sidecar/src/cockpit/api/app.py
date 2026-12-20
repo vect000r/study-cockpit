@@ -1,3 +1,5 @@
+from pathlib import Path
+
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
@@ -5,13 +7,19 @@ from fastapi.responses import JSONResponse
 
 from cockpit import __version__
 from cockpit.api import health
-from cockpit.api.routes import config, courses, setup
+from cockpit.api.routes import config, courses, ingest, setup, sources
 from cockpit.api.security import ALLOWED_ORIGINS, HostGuard, TokenGuard, allowed_hosts
 from cockpit.config.store import ConfigStore
+from cockpit.ingest.convert import convert
+from cockpit.ingest.jobs import JobQueue
+from cockpit.ingest.models import IngestError, IngestResult
+from cockpit.ingest.worker import DEFAULT_CONVERTER
 from cockpit.settings import Settings
 
 
-def create_app(token: str, port: int, settings: Settings | None = None) -> FastAPI:
+def create_app(
+    token: str, port: int, settings: Settings | None = None, converter: str = DEFAULT_CONVERTER
+) -> FastAPI:
     settings = settings or Settings()
     app = FastAPI(
         title="Study Cockpit sidecar",
@@ -22,10 +30,29 @@ def create_app(token: str, port: int, settings: Settings | None = None) -> FastA
     )
     app.state.settings = settings
     app.state.store = ConfigStore(settings.data_dir)
+
+    def run_ingest(path: Path, course: str, ocr: bool) -> IngestResult:
+        config = app.state.store.load()
+        vault = config.vault_path or settings.vault_path
+        if vault is None:
+            raise IngestError("vault_missing", "Vault is not configured")
+        return convert(
+            path,
+            course,
+            vault,
+            settings,
+            courses_dir=config.courses_dir,
+            ocr=ocr,
+            converter=converter,
+        )
+
+    app.state.jobs = JobQueue(run_ingest)
     app.include_router(health.router)
     app.include_router(config.router)
     app.include_router(courses.router)
     app.include_router(setup.router)
+    app.include_router(ingest.router)
+    app.include_router(sources.router)
 
     @app.exception_handler(Exception)
     async def hide_error(_request: Request, _error: Exception) -> JSONResponse:

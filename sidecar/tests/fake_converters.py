@@ -54,3 +54,10 @@ class Crasher:
 
     def convert(self, path: Path, ocr: bool) -> RawDocument:
         raise RuntimeError("model exploded")
+
+
+class Picky(Fake):
+    def convert(self, path: Path, ocr: bool) -> RawDocument:
+        if "bad" in path.name:
+            raise RuntimeError(f"cannot read {path}")
+        return super().convert(path, ocr)
