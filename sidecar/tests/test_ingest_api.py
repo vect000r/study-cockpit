@@ -100,3 +100,10 @@ def test_unknown_course_and_bad_paths_are_rejected(api, auth, course, tmp_path):
 def test_sources_reject_unknown_course_and_ids(api, auth):
     assert api.get("/sources", params={"course": "Nope"}, headers=auth).status_code == 404
     assert api.get("/sources/" + "0" * 64, headers=auth).status_code == 404
+
+
+def test_unknown_source_is_404_when_courses_dir_is_missing(api, auth, tmp_path):
+    vault = tmp_path / "empty"
+    vault.mkdir()
+    api.put("/config", headers=auth, json={"vault_path": str(vault)})
+    assert api.get("/sources/" + "a" * 64, headers=auth).status_code == 404
