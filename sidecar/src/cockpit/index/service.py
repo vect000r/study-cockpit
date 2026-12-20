@@ -7,6 +7,7 @@ from pydantic import BaseModel
 from cockpit.config.store import Config
 from cockpit.index.embedder import Embedder
 from cockpit.index.indexer import Indexer
+from cockpit.index.notes import note_items
 from cockpit.index.schema import Meta
 from cockpit.index.sources import source_item, source_items
 from cockpit.index.store import IndexStore, index_dir
@@ -87,6 +88,7 @@ class IndexService:
         def run() -> None:
             try:
                 items = source_items(vault, config.courses_dir, self.settings, chunker)
+                items += note_items(vault, config.courses_dir, self.settings)
                 self.total = len(items)
                 with self.write_lock:
                     Indexer(store, embedder).reindex_all(items, progress)
