@@ -141,6 +141,7 @@ def accept_cards(body: AcceptCards, request: Request) -> Accepted:
         if failure is not None:
             rejected.append(failure)
     try:
+        store.course_dir(body.course)
         added = store.add(body.course, body.deck, cards) if cards else []
     except LookupError as error:
         raise HTTPException(status_code=404, detail="Unknown course") from error

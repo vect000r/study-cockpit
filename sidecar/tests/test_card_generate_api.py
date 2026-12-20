@@ -188,3 +188,17 @@ def test_chat_turn_source_uses_the_transcript_and_search_tools(tmp_path: Path) -
     assert "Co robi HCl?" in backend.calls[0][0] and "mcp__cockpit__search" in backend.calls[0][0]
     assert generate(api, {"chat_id": "c1", "turn": 2}).status_code == 422
     assert generate(api, {"chat_id": "nope", "turn": 1}).status_code == 422
+
+
+def test_accept_rejects_unknown_course_bad_deck_and_empty_front(tmp_path: Path) -> None:
+    _backend, _app, api, vault, chunk_id = setup(tmp_path, "FIXTURE")
+    good = {"front": "q", "back": "a", "chunk_id": chunk_id, "quote": "Kwas solny reaguje z zasadą"}
+
+    def accept(course: str, deck: str, proposal: dict):
+        body = {"course": course, "deck": deck, "proposals": [proposal]}
+        return api.post("/cards/accept", headers=AUTH, json=body)
+
+    assert accept("Nope", "Kwasy", good).status_code == 404
+    assert accept("Chemia", "../Kwasy", good).status_code == 422
+    assert accept("Chemia", "Kwasy", {**good, "front": "  "}).status_code == 422
+    assert not (vault / "Courses" / "Chemia" / "Flashcards").exists()
