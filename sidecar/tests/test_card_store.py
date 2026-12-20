@@ -91,3 +91,23 @@ def test_cards_api(vault: Path, tmp_path: Path, auth: dict[str, str]) -> None:
         api.patch(f"/cards/{card_id}", headers=auth, json={"front": "", "back": "b"}).status_code
         == 422
     )
+
+
+def test_cards_api_rejects_forged_source_slug(
+    vault: Path, tmp_path: Path, auth: dict[str, str]
+) -> None:
+    app = create_app(TOKEN, PORT, Settings(data_dir=tmp_path / "data", vault_path=vault))
+    api = TestClient(app, base_url=f"http://127.0.0.1:{PORT}", raise_server_exceptions=False)
+    forged = {
+        "slug": 'x#page=1|T p. 1]] "q"\n\nFake::card\n^sc-deadbeef\n',
+        "title": "T",
+        "page": 1,
+        "quote": "q",
+    }
+    body = {
+        "course": "Fizyka",
+        "deck": "Inne",
+        "cards": [{"front": "Q", "back": "A", "source": forged}],
+    }
+    assert api.post("/cards", headers=auth, json=body).status_code == 422
+    assert not (vault / "Courses" / "Fizyka" / "Flashcards" / "Inne.md").exists()
