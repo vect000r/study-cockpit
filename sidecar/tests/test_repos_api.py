@@ -88,3 +88,17 @@ def test_bad_names_and_unknown_courses(api: TestClient, auth: dict) -> None:
     missing = api.post("/repos/link", headers=auth, json={"course": "Nope", "repo": "me/x"})
     assert missing.status_code == 404
     assert api.get("/repos", headers=auth, params={"course": "Nope"}).status_code == 404
+
+
+def test_failed_write_leaves_no_temp_file(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    manifest = tmp_path / "course.md"
+    manifest.write_text("---\ntitle: A\n---\n")
+
+    def broken(*_args: object) -> None:
+        raise OSError("disk full")
+
+    monkeypatch.setattr("cockpit.vault.course_repos.os.replace", broken)
+    with pytest.raises(OSError):
+        write_repos(manifest, ["me/one"])
+    assert [entry.name for entry in tmp_path.iterdir()] == ["course.md"]
+    assert manifest.read_text() == "---\ntitle: A\n---\n"

@@ -43,6 +43,10 @@ def write_repos(manifest: Path, repos: list[str]) -> None:
         updated = "\n".join(replace_repos(match.group(1).splitlines(), repos))
         result = text[: match.start(1)] + updated + text[match.end(1) :]
     handle, temp_name = tempfile.mkstemp(dir=manifest.parent, suffix=".tmp")
-    with os.fdopen(handle, "w", encoding="utf-8", newline="") as stream:
-        stream.write(result)
-    os.replace(temp_name, manifest)
+    try:
+        with os.fdopen(handle, "w", encoding="utf-8", newline="") as stream:
+            stream.write(result)
+        os.replace(temp_name, manifest)
+    except OSError:
+        Path(temp_name).unlink(missing_ok=True)
+        raise
