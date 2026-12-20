@@ -4,3 +4,6 @@ src = ["src", "tests"]
 
 [lint]
 select = ["E", "F", "I", "B", "UP", "SIM", "RUF", "ERA", "ARG"]
+
+[lint.per-file-ignores]
+"tests/fake_converters.py" = ["ARG002"]

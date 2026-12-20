@@ -5,6 +5,7 @@ description = "Study Cockpit sidecar: local API, CLI and MCP server"
 requires-python = ">=3.12,<3.14"
 license = "MIT"
 dependencies = [
+    "docling>=2.159.1",
     "fastapi>=0.115",
     "platformdirs>=4.3",
     "pydantic>=2.9",
@@ -34,3 +35,7 @@ packages = ["src/cockpit"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+markers = [
+    "docling: runs the real Docling pipeline and needs its models",
+    "slow: needs model downloads or heavy compute",
+]

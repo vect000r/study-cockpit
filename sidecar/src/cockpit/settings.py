@@ -14,3 +14,6 @@ class Settings(BaseSettings):
     vault_path: Path | None = None
     host: Literal["127.0.0.1"] = "127.0.0.1"
     log_level: LogLevel = "info"
+    ingest_timeout_seconds: float = 300
+    ingest_max_file_bytes: int = 200 * 1024 * 1024
+    ingest_max_pages: int = 1500
