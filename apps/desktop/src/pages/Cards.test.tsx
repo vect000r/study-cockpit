@@ -7,11 +7,15 @@ import { ApiError } from "../lib/api";
 import Cards from "./Cards";
 
 const apiPost = vi.fn();
+const apiGet = vi.fn();
 const saveDialog = vi.fn();
 
 vi.mock("../lib/api", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../lib/api")>()),
-  api: { post: (...args: unknown[]) => apiPost(...args) },
+  api: {
+    post: (...args: unknown[]) => apiPost(...args),
+    get: (...args: unknown[]) => apiGet(...args),
+  },
 }));
 vi.mock("../lib/course", () => ({
   useCourse: () => ({ course: "algebra", setCourse: vi.fn() }),
@@ -28,7 +32,25 @@ function renderCards() {
   );
 }
 
-beforeEach(() => vi.resetAllMocks());
+beforeEach(() => {
+  vi.resetAllMocks();
+  apiGet.mockImplementation((path: string) =>
+    Promise.resolve(
+      path.startsWith("/sources")
+        ? [{ doc_id: "d1", title: "Kwasy", source_file: "k.pdf", pages: 10 }]
+        : [
+            {
+              id: "1",
+              course: "algebra",
+              deck: "Kwasy",
+              front: "What is HCl?",
+              back: "Hydrochloric acid",
+              source: { slug: "kwasy", title: "Kwasy", page: 3, quote: "q" },
+            },
+          ],
+    ),
+  );
+});
 
 describe("Cards", () => {
   it("syncs the selected course and shows the report", async () => {
@@ -67,5 +89,29 @@ describe("Cards", () => {
       { course: "algebra", path: "/tmp/algebra.apkg" },
     ]);
     expect(await screen.findByText("Exported 4 cards.")).toBeTruthy();
+  });
+
+  it("lists cards per deck with their source and sync state", async () => {
+    renderCards();
+    const table = await screen.findByRole("table", { name: "Kwasy" });
+    expect(table.textContent).toContain("What is HCl?");
+    expect(table.textContent).toContain("Kwasy p. 3");
+    expect(table.textContent).toContain("not synced");
+  });
+
+  it("makes cards from the chosen source and pages", async () => {
+    apiPost.mockResolvedValue({ proposals: [], rejected: [] });
+    renderCards();
+    await screen.findByRole("option", { name: "Kwasy" });
+    await userEvent.selectOptions(screen.getByLabelText("Source"), "d1");
+    await userEvent.type(screen.getByLabelText("Pages"), "3, 4");
+    await userEvent.click(screen.getByRole("button", { name: "Make cards" }));
+    await userEvent.type(screen.getByLabelText("Deck"), "Kwasy");
+    await userEvent.click(screen.getByRole("button", { name: "Generate" }));
+    expect(apiPost.mock.calls[0][0]).toBe("/cards/generate");
+    expect(apiPost.mock.calls[0][1]).toMatchObject({
+      course: "algebra",
+      from: { doc_id: "d1", pages: [3, 4] },
+    });
   });
 });

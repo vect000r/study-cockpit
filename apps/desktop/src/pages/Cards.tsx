@@ -1,12 +1,18 @@
 import { useMutation } from "@tanstack/react-query";
+import { useState } from "react";
 import { save } from "@tauri-apps/plugin-dialog";
 
+import CardTable from "../components/cards/CardTable";
+import GenerateDialog, { type Origin } from "../components/cards/GenerateDialog";
+import SourcePicker from "../components/cards/SourcePicker";
 import { ApiError, api } from "../lib/api";
 import { useCourse } from "../lib/course";
 import { exportResultSchema, syncReportSchema } from "../lib/schemas";
 
 export default function Cards() {
   const { course } = useCourse();
+  const [origin, setOrigin] = useState<Origin | null>(null);
+  const [refreshKey, setRefreshKey] = useState(0);
   const sync = useMutation({
     mutationFn: () => api.post("/anki/sync", { course }, syncReportSchema),
   });
@@ -27,6 +33,17 @@ export default function Cards() {
   return (
     <section>
       <h1>Cards</h1>
+      <SourcePicker course={course} onPick={setOrigin} />
+      {origin && (
+        <GenerateDialog
+          course={course}
+          origin={origin}
+          onClose={() => {
+            setOrigin(null);
+            setRefreshKey((key) => key + 1);
+          }}
+        />
+      )}
       <div className="actions">
         <button
           type="button"
@@ -59,6 +76,7 @@ export default function Cards() {
       {exportPackage.data && (
         <p role="status">Exported {exportPackage.data.notes} cards.</p>
       )}
+      <CardTable course={course} refreshKey={refreshKey} />
     </section>
   );
 }

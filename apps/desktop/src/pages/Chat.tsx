@@ -2,6 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useRef, useState } from "react";
 import { z } from "zod";
 
+import GenerateDialog from "../components/cards/GenerateDialog";
 import Composer from "../components/chat/Composer";
 import MessageList, { type Turn } from "../components/chat/MessageList";
 import ScopeToggle from "../components/chat/ScopeToggle";
@@ -28,6 +29,7 @@ const FIXED_MESSAGES: Record<string, string> = {
 
 export default function Chat() {
   const { course } = useCourse();
+  const [cardChunks, setCardChunks] = useState<string[] | null>(null);
   const config = useQuery({
     queryKey: ["config"],
     queryFn: () => api.get("/config", configSchema),
@@ -111,7 +113,19 @@ export default function Chat() {
       <h1>Chat</h1>
       <ScopeToggle everything={everything} course={course} onChange={setChosen} />
       {turns.length === 0 && <p className="empty">Ask questions about your sources here.</p>}
-      <MessageList turns={turns} errorText={errorText} onOpenCitation={setOpened} />
+      <MessageList
+        turns={turns}
+        errorText={errorText}
+        onOpenCitation={setOpened}
+        onMakeCards={course ? setCardChunks : undefined}
+      />
+      {cardChunks && (
+        <GenerateDialog
+          course={course}
+          origin={{ chunk_ids: cardChunks }}
+          onClose={() => setCardChunks(null)}
+        />
+      )}
       {opened && (
         <blockquote role="status" className="quote-popover">
           {opened.quote}

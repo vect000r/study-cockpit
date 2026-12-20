@@ -5,9 +5,10 @@ import DroppedClaims from "./DroppedClaims";
 interface Props {
   result: AnswerResult;
   onOpenCitation: (citation: Citation) => void;
+  onMakeCards?: (chunkIds: string[]) => void;
 }
 
-export default function AnswerView({ result, onOpenCitation }: Props) {
+export default function AnswerView({ result, onOpenCitation, onMakeCards }: Props) {
   if (result.status === "refused" || result.segments.length === 0) {
     return (
       <div className="answer">
@@ -17,6 +18,9 @@ export default function AnswerView({ result, onOpenCitation }: Props) {
       </div>
     );
   }
+  const chunkIds = [
+    ...new Set(result.segments.flatMap((segment) => segment.citations.map((item) => item.chunk_id))),
+  ];
   return (
     <div className="answer">
       {result.segments.map((segment, index) => (
@@ -31,6 +35,11 @@ export default function AnswerView({ result, onOpenCitation }: Props) {
           ))}
         </p>
       ))}
+      {onMakeCards && chunkIds.length > 0 && (
+        <button type="button" onClick={() => onMakeCards(chunkIds)}>
+          Make cards
+        </button>
+      )}
       <DroppedClaims dropped={result.dropped} />
     </div>
   );
