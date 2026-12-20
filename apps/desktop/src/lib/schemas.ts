@@ -56,3 +56,31 @@ export type Job = z.infer<typeof jobSchema>;
 export type Source = z.infer<typeof sourceSchema>;
 
 export const IMPORT_EXTENSIONS = ["pdf", "docx", "pptx", "html", "htm", "md"];
+
+export const citationSchema = z.object({
+  chunk_id: z.string(),
+  quote: z.string(),
+  locations: z.array(z.object({ page: z.number().nullable(), bboxes: z.array(z.array(z.number())) })),
+});
+
+export const answerResultSchema = z.object({
+  status: z.enum(["answered", "refused"]),
+  segments: z.array(z.object({ text: z.string(), citations: z.array(citationSchema) })),
+  dropped: z.array(z.object({ text: z.string(), reason: z.string() })),
+});
+
+export const chatEventSchema = z.discriminatedUnion("event", [
+  z.object({
+    event: z.literal("progress"),
+    data: z.object({ kind: z.string(), chat_id: z.string().optional(), name: z.string().optional() }),
+  }),
+  z.object({
+    event: z.literal("answer"),
+    data: z.object({ chat_id: z.string(), result: answerResultSchema }),
+  }),
+  z.object({ event: z.literal("error"), data: z.object({ code: z.string() }) }),
+]);
+
+export type Citation = z.infer<typeof citationSchema>;
+export type AnswerResult = z.infer<typeof answerResultSchema>;
+export type ChatEvent = z.infer<typeof chatEventSchema>;
