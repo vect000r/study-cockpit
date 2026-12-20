@@ -1,6 +1,7 @@
 import re
 import unicodedata
 from collections.abc import Callable
+from datetime import date
 from typing import Any
 
 from pydantic import BaseModel
@@ -21,6 +22,11 @@ class LastCommit(BaseModel):
     date: str | None = None
 
 
+class RepoDeadline(BaseModel):
+    title: str
+    days_left: int
+
+
 class RepoEntry(BaseModel):
     repo: str
     url: str
@@ -29,6 +35,7 @@ class RepoEntry(BaseModel):
     open_issues: int = 0
     open_prs: int = 0
     ci: str = "none"
+    deadline: RepoDeadline | None = None
     error: str | None = None
 
 
@@ -98,6 +105,24 @@ def linked_status(names: list[str], cache: TtlCache, runner: Runner = run_gh) ->
         except ValueError:
             entries.append(RepoEntry(repo=name, url=repo_url(name), error="invalid_repo"))
     return entries
+
+
+def nearest_deadline(name: str, rows: list[tuple[str, date]], today: date) -> RepoDeadline | None:
+    short = name.rsplit("/", 1)[-1].lower()
+    due = [(day, title) for title, day in rows if day >= today and short in title.lower()]
+    if not due:
+        return None
+    day, title = min(due, key=lambda row: row[0])
+    return RepoDeadline(title=title, days_left=(day - today).days)
+
+
+def with_deadlines(
+    entries: list[RepoEntry], rows: list[tuple[str, date]], today: date
+) -> list[RepoEntry]:
+    return [
+        entry.model_copy(update={"deadline": nearest_deadline(entry.repo, rows, today)})
+        for entry in entries
+    ]
 
 
 def fold(text: str) -> str:

@@ -1,11 +1,22 @@
+from datetime import date, datetime
 from pathlib import Path
 
 from fastapi import APIRouter, HTTPException, Request
+from fastapi.concurrency import run_in_threadpool
 from pydantic import BaseModel
 
+from cockpit import secrets
 from cockpit.api.routes.courses import vault_of
+from cockpit.integrations.gcal.deadlines import moment
+from cockpit.integrations.gcal.tokens import GoogleError
 from cockpit.integrations.github.gh import GhError, TtlCache, valid_repo
-from cockpit.integrations.github.repos import MineEntry, RepoEntry, linked_status, list_mine
+from cockpit.integrations.github.repos import (
+    MineEntry,
+    RepoEntry,
+    linked_status,
+    list_mine,
+    with_deadlines,
+)
 from cockpit.vault.course_repos import write_repos
 from cockpit.vault.courses import Course, list_courses
 from cockpit.vault.paths import safe_join
@@ -41,13 +52,25 @@ def edit_links(request: Request, course_name: str, repo: str, add: bool) -> Cour
     return find_course(request, course_name)[0]
 
 
+async def course_deadlines(request: Request, course: Course) -> list[tuple[str, date]]:
+    try:
+        if not request.app.state.google.connected():
+            return []
+        rows = await request.app.state.deadlines.upcoming([course], course.name)
+    except (GoogleError, secrets.SecretsUnavailable):
+        return []
+    return [(row.title, moment(row.start).astimezone().date()) for row in rows if row.start]
+
+
 @router.get("/repos")
-def repos(course: str, request: Request, refresh: bool = False) -> list[RepoEntry]:
+async def repos(course: str, request: Request, refresh: bool = False) -> list[RepoEntry]:
     found = find_course(request, course)[0]
     cache = cache_of(request)
     if refresh:
         cache.clear()
-    return linked_status(found.repos, cache)
+    entries = await run_in_threadpool(linked_status, found.repos, cache)
+    rows = await course_deadlines(request, found) if found.repos else []
+    return with_deadlines(entries, rows, datetime.now().astimezone().date())
 
 
 @router.get("/repos/mine")
