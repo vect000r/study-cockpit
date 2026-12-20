@@ -100,11 +100,15 @@ def test_unknown_and_out_of_scope_chunks_are_not_found(directory: Path) -> None:
     assert code_of(lambda: scoped.verify_quote(chunk_id, "Mitochondria")) == "not_found"
 
 
-def test_verify_quote_ignores_whitespace_only(directory: Path) -> None:
+def test_verify_quote_uses_the_citation_verifier(directory: Path) -> None:
     tools = open_tools(directory)
     hit = tools.search("mitochondria")[0]
     assert tools.verify_quote(hit["chunk_id"], "Mitochondria   wytwarzają\nATP")["ok"]
     assert not tools.verify_quote(hit["chunk_id"], "mitochondria wytwarzają ATP")["ok"]
+    assert tools.verify_quote(hit["chunk_id"], "Mitochondria wytwarzają") == {
+        "ok": False,
+        "reason": "quote_too_short",
+    }
     assert tools.verify_quote(hit["chunk_id"], "  ") == {"ok": False, "reason": "empty_quote"}
 
 
@@ -140,3 +144,9 @@ def test_client_session_lists_tools_and_searches_without_touching_the_index(
     assert payloads[0]["course"] == "Biologia"
     assert failed and "not_found" in message
     assert snapshot(directory) == before
+
+
+def test_verify_quote_accepts_hyphenated_line_break_and_ligature(directory: Path) -> None:
+    tools = open_tools(directory)
+    hit = tools.search("mitochondria")[0]
+    assert tools.verify_quote(hit["chunk_id"], "Mitochon-\ndria wytwarzają ATP")["ok"]
