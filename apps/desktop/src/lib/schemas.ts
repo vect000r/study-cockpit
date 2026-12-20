@@ -69,6 +69,7 @@ export const syncReportSchema = z.object({
   added: z.number(),
   updated: z.number(),
   unchanged: z.number(),
+  moved: z.number().default(0),
   orphans: z.array(z.string()),
   errors: z.array(z.string()),
   synced_at: z.string().nullable(),

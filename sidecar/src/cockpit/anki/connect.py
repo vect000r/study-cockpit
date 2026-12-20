@@ -62,3 +62,9 @@ class AnkiConnect:
 
     def update_note_fields(self, note_id: int, fields: dict[str, str]) -> None:
         self.invoke("updateNoteFields", note={"id": note_id, "fields": fields})
+
+    def cards_info(self, card_ids: list[int]) -> list[dict[str, Any]]:
+        return self.invoke("cardsInfo", cards=card_ids) if card_ids else []
+
+    def change_deck(self, card_ids: list[int], deck: str) -> None:
+        self.invoke("changeDeck", cards=card_ids, deck=deck)

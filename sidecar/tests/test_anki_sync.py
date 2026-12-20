@@ -3,9 +3,10 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 import httpx
+import pytest
 import respx
 
-from cockpit.anki.connect import ANKI_URL, AnkiConnect
+from cockpit.anki.connect import ANKI_URL, AnkiConnect, AnkiError
 from cockpit.anki.model import MODEL_NAME, deck_name, note_fields, stable_id
 from cockpit.anki.sync import (
     Desired,
@@ -56,8 +57,12 @@ def test_plan_sync_adds_updates_keeps_and_reports_orphans() -> None:
     assert Desired("sc-3", plan.to_add[0].deck, plan.to_add[0].fields) == plan.to_add[0]
 
 
-def info(note_id: int, fields: dict[str, str]) -> dict:
-    return {"noteId": note_id, "fields": {k: {"value": v, "order": 0} for k, v in fields.items()}}
+def info(note_id: int, fields: dict[str, str], cards: list[int] | None = None) -> dict:
+    return {
+        "noteId": note_id,
+        "fields": {k: {"value": v, "order": 0} for k, v in fields.items()},
+        "cards": cards or [],
+    }
 
 
 class FakeAnki:
@@ -66,6 +71,7 @@ class FakeAnki:
     ) -> None:
         self.notes, self.course_ids, self.calls = notes, course_ids, []
         self.reject_adds = reject_adds
+        self.card_decks: dict[int, str] = {}
 
     def __call__(self, request: httpx.Request) -> httpx.Response:
         body = json.loads(request.content)
@@ -79,7 +85,12 @@ class FakeAnki:
         elif action == "findNotes":
             result = self.course_ids if params["query"].startswith("deck:") else list(self.notes)
         elif action == "notesInfo":
-            result = [info(i, self.notes[i]) for i in params["notes"]]
+            result = [info(i, self.notes[i], [i + 1000]) for i in params["notes"]]
+        elif action == "cardsInfo":
+            result = [
+                {"cardId": c, "deckName": self.card_decks.get(c, "Study Cockpit::Fizyka::Deck")}
+                for c in params["cards"]
+            ]
         elif action == "addNotes":
             result = [None if self.reject_adds else 100 + n for n, _ in enumerate(params["notes"])]
         return httpx.Response(200, json={"result": result, "error": None})
@@ -127,3 +138,36 @@ def test_sync_time_is_stored_per_course(tmp_path: Path) -> None:
         "Fizyka": "2026-01-02T03:04:05+00:00",
         "Chemia": "2026-01-03T00:00:00+00:00",
     }
+
+
+@respx.mock
+def test_card_moved_to_another_deck_is_moved_in_anki() -> None:
+    cards = [card("sc-1", "Q1"), card("sc-2", "Q2")]
+    stored = {1: note_fields(cards[0]), 2: note_fields(cards[1])}
+    fake = FakeAnki(stored, [1, 2])
+    fake.card_decks = {1001: "Study Cockpit::Fizyka::Old"}
+    respx.post(ANKI_URL).mock(side_effect=fake)
+    report = run_sync(AnkiConnect(), "Fizyka", cards)
+    assert report.moved == 1 and report.unchanged == 2 and report.errors == []
+    assert fake.actions("changeDeck") == [{"cards": [1001], "deck": "Study Cockpit::Fizyka::Deck"}]
+
+
+@respx.mock
+def test_malformed_notes_info_is_a_bad_response() -> None:
+    def answer(request: httpx.Request) -> httpx.Response:
+        action = json.loads(request.content)["action"]
+        result = {"version": 6, "notesInfo": [{"noteId": 1}], "findNotes": [1]}.get(action, [])
+        return httpx.Response(200, json={"result": result, "error": None})
+
+    respx.post(ANKI_URL).mock(side_effect=answer)
+    with pytest.raises(AnkiError) as raised:
+        run_sync(AnkiConnect(), "Fizyka", [card("sc-1")])
+    assert raised.value.code == "anki_bad_response"
+
+
+@pytest.mark.parametrize("content", ["{broken", "[1, 2]", '{"Fizyka": 5}'])
+def test_corrupt_sync_state_is_ignored_and_replaced(tmp_path: Path, content: str) -> None:
+    (tmp_path / "anki_sync.json").write_text(content, encoding="utf-8")
+    assert load_state(tmp_path) == {}
+    record_sync(tmp_path, "Fizyka", datetime(2026, 1, 2, tzinfo=UTC))
+    assert list(load_state(tmp_path)) == ["Fizyka"]
