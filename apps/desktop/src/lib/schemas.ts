@@ -65,6 +65,17 @@ export type Source = z.infer<typeof sourceSchema>;
 
 export const IMPORT_EXTENSIONS = ["pdf", "docx", "pptx", "html", "htm", "md"];
 
+export const syncReportSchema = z.object({
+  added: z.number(),
+  updated: z.number(),
+  unchanged: z.number(),
+  orphans: z.array(z.string()),
+  errors: z.array(z.string()),
+  synced_at: z.string().nullable(),
+});
+
+export const exportResultSchema = z.object({ path: z.string(), notes: z.number() });
+
 export type ModeState = z.infer<typeof modeStateSchema>;
 
 export const citationSchema = z.object({
