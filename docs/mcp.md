@@ -22,3 +22,14 @@ Without `--vault` the server uses the vault from the app config. Repeat `--scope
 Errors are short codes: `not_found`, `bad_scope`, `empty_query`.
 
 Cite as `[[cite:<chunk_id>|"<exact quote>"]]`.
+
+## In the installed app
+
+The installer puts the Python environment in the app data folder. Use its `cockpit-mcp` for the command above.
+
+| System | Path |
+| --- | --- |
+| Linux | `~/.local/share/dev.vect000r.studycockpit/venv/bin/cockpit-mcp` |
+| Windows | `%LOCALAPPDATA%\dev.vect000r.studycockpit\venv\Scripts\cockpit-mcp.exe` |
+
+`uv run cockpit bootstrap` in a development checkout prints the same path as JSON.
