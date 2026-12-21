@@ -25,6 +25,9 @@ def pick_device() -> str:
     return "cpu"
 
 
+MAX_SEQ_TOKENS = 1024
+
+
 class QwenEmbedder:
     def __init__(self, model_id: str, dim: int, batch_size: int, cache_dir: Path) -> None:
         from sentence_transformers import SentenceTransformer
@@ -42,6 +45,7 @@ class QwenEmbedder:
             cache_folder=str(cache_dir),
             model_kwargs=model_kwargs,
         )
+        self.model.max_seq_length = MAX_SEQ_TOKENS
 
     def embed_documents(self, texts: list[str]) -> list[list[float]]:
         prompt = "document" if "document" in self.model.prompts else None
