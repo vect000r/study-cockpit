@@ -11,6 +11,11 @@ const ERROR_TEXT: Record<string, string> = {
   too_large: "file is too large",
   unsupported_type: "unsupported file type",
   ocr_unavailable: "OCR engine is not installed",
+  conversion_failed: "could not read the file",
+  no_result: "converter crashed",
+  file_missing: "file not found",
+  course_missing: "course not found",
+  internal: "internal error",
 };
 
 export function jobMessage(job: Job): string {
