@@ -110,17 +110,25 @@ pub fn release_command(local_data: &Path, windows: bool) -> LaunchCommand {
         args: ["-m", "cockpit", "serve", "--port", "0"]
             .map(String::from)
             .to_vec(),
-        env: vec![
-            (
-                "HF_HOME".to_string(),
-                models.join("huggingface").to_string_lossy().into_owned(),
-            ),
-            (
-                "DOCLING_ARTIFACTS_PATH".to_string(),
-                models.join("docling").to_string_lossy().into_owned(),
-            ),
-        ],
+        env: release_env(&models),
     }
+}
+
+/// Docling rejects an artifacts path that lacks its models, so only point it at
+/// a prefetched folder; otherwise it downloads into HF_HOME on first use.
+pub fn release_env(models: &Path) -> Vec<(String, String)> {
+    let mut env = vec![(
+        "HF_HOME".to_string(),
+        models.join("huggingface").to_string_lossy().into_owned(),
+    )];
+    let docling = models.join("docling");
+    if docling.is_dir() {
+        env.push((
+            "DOCLING_ARTIFACTS_PATH".to_string(),
+            docling.to_string_lossy().into_owned(),
+        ));
+    }
+    env
 }
 
 pub fn is_installed(local_data: &Path, windows: bool) -> bool {
