@@ -31,6 +31,6 @@ The same check applies to generated flashcards. Cards that fail are rejected.
 
 ## Known limits
 
-- Scanned PDFs need OCR. The app runs OCR set to Polish and English.
+- Scanned PDFs need OCR. Tick **OCR (for scanned PDFs, slower)** when you import; OCR is set to Polish and English and is off by default.
 - Highlight boxes are block-level, so a highlight covers the whole text block that holds the quote.
 - A verified quote proves the words are in your source. It does not prove the claim is a correct reading of them.

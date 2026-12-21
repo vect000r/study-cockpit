@@ -22,10 +22,10 @@ Source: [[Sources/<slug>#page=4|<title> p. 4]] "exact quote from the source"
 
 - On **Chat**, use **Make cards** on an answer, or use **Make cards** in the source viewer.
 - The app asks `claude` for proposals and checks every quote with the same verifier as chat answers. Cards whose quote does not match are rejected.
-- You review the proposals on **Cards** and accept the ones you want. One request creates at most 30 cards, and runs are rate limited.
+- You review the proposals on **Cards** and accept the ones you want. One request creates at most 30 cards, and each run counts against your own Claude plan limit.
 
 ## Anki
 
-- Open Anki with the AnkiConnect add-on (code `2055492159`) and use **Sync to Anki** on **Cards**. Decks are named `Study Cockpit::<course>`.
+- Open Anki with the AnkiConnect add-on (code `2055492159`) and use **Sync to Anki** on **Cards**. Decks are named `Study Cockpit::<course>::<deck>`.
 - The Anki column shows the last sync per course.
 - Without Anki, **Export .apkg** writes an `.apkg` file you can import yourself. The path must be an absolute `.apkg` path outside your vault.
