@@ -232,3 +232,25 @@ export type MineEntry = z.infer<typeof mineEntrySchema>;
 
 export const REPO_NAME =
   /^[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})\/(?!\.{1,2}$)[A-Za-z0-9._-]{1,100}$/;
+
+const partError = z.string().nullable();
+
+export const overviewSchema = z.object({
+  course: z.string(),
+  title: z.string(),
+  sources: z.object({ count: z.number(), recent: z.array(sourceSchema), error: partError }),
+  chats: z.object({
+    recent: z.array(z.object({ title: z.string(), date: z.string(), path: z.string() })),
+    error: partError,
+  }),
+  cards: z.object({
+    total: z.number(),
+    decks: z.record(z.string(), z.number()),
+    synced_at: z.string().nullable(),
+    error: partError,
+  }),
+  deadlines: z.object({ next: z.array(calendarDeadlineSchema), error: partError }),
+  repos: z.object({ entries: z.array(repoEntrySchema), error: partError }),
+});
+
+export type Overview = z.infer<typeof overviewSchema>;
