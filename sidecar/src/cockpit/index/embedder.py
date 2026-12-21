@@ -31,8 +31,16 @@ class QwenEmbedder:
 
         self.dim = dim
         self.batch_size = batch_size
+        import torch
+
+        device = pick_device()
+        model_kwargs = {"dtype": torch.float32} if device == "cpu" else {}
         self.model = SentenceTransformer(
-            model_id, truncate_dim=dim, device=pick_device(), cache_folder=str(cache_dir)
+            model_id,
+            truncate_dim=dim,
+            device=device,
+            cache_folder=str(cache_dir),
+            model_kwargs=model_kwargs,
         )
 
     def embed_documents(self, texts: list[str]) -> list[list[float]]:
