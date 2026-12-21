@@ -151,6 +151,7 @@ impl Running {
 
 fn wrapped(command: &LaunchCommand) -> CommandWrap {
     let mut wrap = CommandWrap::with_new(&command.program, |process| {
+        crate::bootstrap::scrub_appimage_env(process);
         process
             .args(&command.args)
             .envs(command.env.iter().map(|(key, value)| (key, value)))
