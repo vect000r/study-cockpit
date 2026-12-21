@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { z } from "zod";
 
+import CalendarPicker from "../components/CalendarPicker";
 import DeadlineDialog, {
   type DeadlineInput,
 } from "../components/DeadlineDialog";
@@ -65,6 +66,7 @@ export default function Deadlines() {
     <section>
       <h1>Deadlines</h1>
       <GoogleConnect />
+      {google.data?.connected && <CalendarPicker />}
       {ready && (
         <div className="actions">
           <button

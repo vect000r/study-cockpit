@@ -64,7 +64,9 @@ function renderIt() {
 beforeEach(() => {
   vi.resetAllMocks();
   apiGet.mockImplementation((path: string) =>
-    Promise.resolve(path.startsWith("/google") ? connected : [row]),
+    Promise.resolve(
+      path.startsWith("/google") ? connected : path.startsWith("/calendars") ? [] : [row],
+    ),
   );
 });
 
@@ -119,5 +121,29 @@ describe("Deadlines page", () => {
     ]);
     await userEvent.click(await screen.findByRole("button", { name: "Delete" }));
     expect(apiDelete.mock.calls[0][0]).toBe("/deadlines/e1");
+  });
+
+  it("shows external rows read-only with calendar name and badge", async () => {
+    const external = {
+      ...row,
+      id: "ext:x1",
+      title: "Kolokwium",
+      course: null,
+      calendar: "University",
+      source: "external",
+      read_only: true,
+    };
+    apiGet.mockImplementation((path: string) =>
+      Promise.resolve(
+        path.startsWith("/google") ? connected : path.startsWith("/calendars") ? [] : [external],
+      ),
+    );
+    renderIt();
+    expect(await screen.findByText("Kolokwium")).toBeInTheDocument();
+    expect(screen.getByText("University")).toBeInTheDocument();
+    expect(screen.getByText("external")).toBeInTheDocument();
+    expect(screen.getByText("Other")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Edit" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Delete" })).not.toBeInTheDocument();
   });
 });
