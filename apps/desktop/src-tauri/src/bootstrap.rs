@@ -23,6 +23,36 @@ pub fn install_command(windows: bool) -> &'static str {
     }
 }
 
+/// Variables an AppImage launcher sets for its own bundled runtime. Inherited by
+/// child processes, PYTHONHOME breaks Python ("No module named encodings").
+pub const APPIMAGE_LEAKED_ENV: &[&str] = &[
+    "PYTHONHOME",
+    "PYTHONPATH",
+    "PYTHONDONTWRITEBYTECODE",
+    "LD_LIBRARY_PATH",
+    "PERLLIB",
+    "QT_PLUGIN_PATH",
+    "GTK_DATA_PREFIX",
+    "GTK_EXE_PREFIX",
+    "GTK_PATH",
+    "GTK_IM_MODULE_FILE",
+    "GTK_THEME",
+    "GDK_PIXBUF_MODULE_FILE",
+    "GIO_MODULE_DIR",
+    "GI_TYPELIB_PATH",
+    "GSETTINGS_SCHEMA_DIR",
+];
+
+/// Removes the AppImage runtime variables when running from an AppImage.
+pub fn scrub_appimage_env(command: &mut Command) {
+    if std::env::var_os("APPIMAGE").is_none() {
+        return;
+    }
+    for key in APPIMAGE_LEAKED_ENV {
+        command.env_remove(key);
+    }
+}
+
 pub fn find_uv(path_var: &OsStr, windows: bool) -> Option<PathBuf> {
     std::env::split_paths(path_var)
         .map(|directory| directory.join(uv_program(windows)))
@@ -59,6 +89,7 @@ pub fn sync_command(uv: &Path, resource_dir: &Path, local_data: &Path) -> SyncCo
         args: [
             "sync",
             "--frozen",
+            "--no-editable",
             "--project",
             &resource_dir.to_string_lossy(),
         ]
@@ -110,7 +141,9 @@ pub fn run_sync<F>(command: &SyncCommand, mut progress: F) -> Result<(), String>
 where
     F: FnMut(&str),
 {
-    let mut child = Command::new(&command.program)
+    let mut process = Command::new(&command.program);
+    scrub_appimage_env(&mut process);
+    let mut child = process
         .args(&command.args)
         .envs(command.env.iter().map(|(key, value)| (key, value)))
         .stdin(Stdio::null())
