@@ -89,6 +89,7 @@ pub fn sync_command(uv: &Path, resource_dir: &Path, local_data: &Path) -> SyncCo
         args: [
             "sync",
             "--frozen",
+            "--no-editable",
             "--project",
             &resource_dir.to_string_lossy(),
         ]
