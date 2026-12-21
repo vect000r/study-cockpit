@@ -12,9 +12,11 @@ const MAX_LINES = 200;
 interface Props {
   uv: boolean;
   install: string;
+  busy: boolean;
+  failure: string | null;
 }
 
-export default function FirstRun({ uv, install }: Props) {
+export default function FirstRun({ uv, install, busy, failure }: Props) {
   const queryClient = useQueryClient();
   const [lines, setLines] = useState<string[]>([]);
   const refresh = () =>
@@ -37,6 +39,7 @@ export default function FirstRun({ uv, install }: Props) {
   return (
     <main className="first-run" aria-label="First run setup">
       <h1>Set up Study Cockpit</h1>
+      {failure && <p role="alert">Setup failed: {failure}</p>}
       {uv ? (
         <section>
           <p>
@@ -46,9 +49,9 @@ export default function FirstRun({ uv, install }: Props) {
           <button
             type="button"
             onClick={() => setup.mutate()}
-            disabled={setup.isPending}
+            disabled={setup.isPending || busy}
           >
-            Install tools
+            {failure ? "Try again" : "Install tools"}
           </button>
           {lines.length > 0 && (
             <pre role="log" aria-label="Setup progress">

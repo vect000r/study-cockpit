@@ -18,10 +18,19 @@ vi.mock("../lib/sidecar", () => ({
   },
 }));
 
-function renderFirstRun(uv: boolean) {
+function renderFirstRun(
+  uv: boolean,
+  busy = false,
+  failure: string | null = null,
+) {
   render(
     <QueryClientProvider client={new QueryClient()}>
-      <FirstRun uv={uv} install="winget install --id=astral-sh.uv -e" />
+      <FirstRun
+        uv={uv}
+        busy={busy}
+        failure={failure}
+        install="winget install --id=astral-sh.uv -e"
+      />
     </QueryClientProvider>,
   );
 }
@@ -53,5 +62,21 @@ describe("FirstRun", () => {
     expect(await screen.findByRole("log")).toHaveTextContent(
       "Resolved 120 packages",
     );
+  });
+
+  it("disables the button while the setup runs", () => {
+    renderFirstRun(true, true);
+    expect(
+      screen.getByRole("button", { name: "Install tools" }),
+    ).toBeDisabled();
+  });
+
+  it("shows the failure and offers a retry", async () => {
+    renderFirstRun(true, false, "uv sync exited with 1");
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      "uv sync exited with 1",
+    );
+    await userEvent.click(screen.getByRole("button", { name: "Try again" }));
+    expect(runBootstrap).toHaveBeenCalledTimes(1);
   });
 });
