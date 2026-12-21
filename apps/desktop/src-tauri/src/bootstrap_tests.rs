@@ -58,6 +58,7 @@ fn builds_the_sync_command_with_spaces_and_polish_letters() {
         vec![
             "sync",
             "--frozen",
+            "--no-editable",
             "--project",
             "/Program Files/Żółw Cockpit/resources/sidecar"
         ]
