@@ -60,3 +60,37 @@ def test_multilingual_queries_rank_the_matching_chunk(qwen):
     assert ranking("Jak działa pierwsza zasada termodynamiki?")[0] == 0
     assert ranking("Which law says energy is conserved in a system?")[0] == 0
     assert ranking("w jaki sposób komórki produkują ATP")[0] == 1
+
+
+class FakeSession:
+    loads = 0
+
+    def __init__(self, _repo, _cache):
+        FakeSession.loads += 1
+
+    def encode(self, texts, dim):
+        import numpy
+
+        return numpy.ones((len(texts), dim)) / math.sqrt(dim)
+
+
+def test_qwen_loads_lazily_and_unloads_when_idle(monkeypatch, tmp_path):
+    import time
+
+    monkeypatch.setattr("cockpit.index.embedder.OnnxSession", FakeSession)
+    FakeSession.loads = 0
+    embedder = QwenEmbedder(MODEL, 8, 2, tmp_path, idle_seconds=0.05)
+    assert embedder.session is None
+    assert len(embedder.embed_documents(["a", "b", "c"])) == 3
+    assert FakeSession.loads == 1
+    time.sleep(0.3)
+    assert embedder.session is None
+    embedder.embed_query("x")
+    assert FakeSession.loads == 2
+    embedder.release()
+    assert embedder.session is None
+
+
+def test_qwen_rejects_models_without_an_onnx_build(tmp_path):
+    with pytest.raises(ValueError):
+        QwenEmbedder("other/model", 8, 2, tmp_path)

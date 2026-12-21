@@ -53,3 +53,16 @@ def test_failing_done_hook_does_not_stop_the_worker():
     queue.submit("c", [Path("a.pdf"), Path("b.pdf")], False)
     wait_for(queue, 2)
     assert [job.state for job in queue.jobs()] == [JobState.done, JobState.done]
+
+
+def test_before_run_hook_runs_before_each_conversion():
+    events: list[str] = []
+
+    def run(path: Path, course: str, ocr: bool) -> IngestResult:
+        events.append(f"run {path.name}")
+        return result(path, course, ocr)
+
+    queue = JobQueue(run, before_run=lambda: events.append("release"))
+    queue.submit("c", [Path("a.pdf"), Path("b.pdf")], False)
+    wait_for(queue, 2)
+    assert events == ["release", "run a.pdf", "release", "run b.pdf"]

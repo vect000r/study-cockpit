@@ -69,6 +69,12 @@ class IndexService:
                 self.opened = (key, store, embedder, chunker)
             return self.opened[1:]
 
+    def release_embedder(self) -> None:
+        opened = self.opened
+        release = getattr(opened[2], "release", None) if opened else None
+        if release is not None:
+            release()
+
     def on_ingest_done(self, result: IngestResult) -> None:
         vault, _ = self.vault()
         store, embedder, chunker = self.open()
