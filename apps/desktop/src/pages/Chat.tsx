@@ -1,5 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { useRef, useState } from "react";
+import { useLocation } from "react-router-dom";
 import { z } from "zod";
 
 import GenerateDialog, { type Origin } from "../components/cards/GenerateDialog";
@@ -41,7 +42,10 @@ export default function Chat() {
     queryFn: () => api.get("/setup/status", setupStatusSchema),
     retry: false,
   });
-  const [chosen, setChosen] = useState<boolean | null>(null);
+  const location = useLocation();
+  const [chosen, setChosen] = useState<boolean | null>(
+    (location.state as { everything?: boolean } | null)?.everything ?? null,
+  );
   const [turns, setTurns] = useState<Turn[]>([]);
   const [running, setRunning] = useState(false);
   const [opened, setOpened] = useState<Citation | null>(null);

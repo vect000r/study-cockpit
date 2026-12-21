@@ -116,7 +116,7 @@ async def overview(course: str, request: Request) -> Overview:
     root = safe_join(vault, courses_dir)
 
     async def sources() -> SourcesPart:
-        items = course_sources(root, course)
+        items = await run_in_threadpool(course_sources, root, course)
         latest = sorted(items, key=lambda item: item.ingested_at, reverse=True)
         return SourcesPart(count=len(items), recent=latest[:RECENT])
 
