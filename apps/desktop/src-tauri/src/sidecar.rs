@@ -6,6 +6,7 @@ use std::sync::Mutex;
 use std::thread;
 use std::time::{Duration, Instant};
 
+use crate::bootstrap::{release_command, setup_needed};
 use process_wrap::std::{ChildWrapper, CommandWrap, KillOnDrop};
 use serde::{Deserialize, Serialize};
 
@@ -31,7 +32,6 @@ pub enum SidecarError {
     Timeout,
     ClosedBeforeReady,
     Spawn(String),
-    NotConfigured,
 }
 
 impl std::fmt::Display for SidecarError {
@@ -40,7 +40,6 @@ impl std::fmt::Display for SidecarError {
             Self::Timeout => write!(formatter, "the sidecar did not become ready in time"),
             Self::ClosedBeforeReady => write!(formatter, "the sidecar exited before it was ready"),
             Self::Spawn(reason) => write!(formatter, "the sidecar could not start: {reason}"),
-            Self::NotConfigured => write!(formatter, "no sidecar command is configured"),
         }
     }
 }
@@ -49,6 +48,7 @@ impl std::fmt::Display for SidecarError {
 pub struct LaunchCommand {
     pub program: String,
     pub args: Vec<String>,
+    pub env: Vec<(String, String)>,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
@@ -56,6 +56,7 @@ pub struct LaunchCommand {
 pub enum SidecarInfo {
     Starting,
     Ready { port: u16, token: String },
+    Setup { uv: bool, install: String },
     Failed { message: String },
 }
 
@@ -89,15 +90,16 @@ pub fn dev_command(sidecar_dir: &Path, windows: bool) -> LaunchCommand {
         ]
         .map(String::from)
         .to_vec(),
+        env: Vec::new(),
     }
 }
 
-pub fn launch_command() -> Result<LaunchCommand, SidecarError> {
+pub fn launch_command(local_data: &Path) -> LaunchCommand {
     if cfg!(debug_assertions) {
         let sidecar_dir = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../../sidecar");
-        Ok(dev_command(&sidecar_dir, cfg!(windows)))
+        dev_command(&sidecar_dir, cfg!(windows))
     } else {
-        Err(SidecarError::NotConfigured)
+        release_command(local_data, cfg!(windows))
     }
 }
 
@@ -151,6 +153,7 @@ fn wrapped(command: &LaunchCommand) -> CommandWrap {
     let mut wrap = CommandWrap::with_new(&command.program, |process| {
         process
             .args(&command.args)
+            .envs(command.env.iter().map(|(key, value)| (key, value)))
             .stdin(Stdio::piped())
             .stdout(Stdio::piped())
             .stderr(Stdio::null());
@@ -182,13 +185,15 @@ pub fn start(command: &LaunchCommand, timeout: Duration) -> Result<Running, Side
 }
 
 pub struct SidecarState {
+    local_data: PathBuf,
     running: Mutex<Option<Running>>,
     info: Mutex<SidecarInfo>,
 }
 
 impl SidecarState {
-    pub fn new() -> Self {
+    pub fn new(local_data: PathBuf) -> Self {
         Self {
+            local_data,
             running: Mutex::new(None),
             info: Mutex::new(SidecarInfo::Starting),
         }
@@ -230,12 +235,17 @@ impl SidecarState {
     pub fn restart(&self) {
         self.begin();
         self.shutdown();
-        self.launch(launch_command(), READY_TIMEOUT);
+        if !cfg!(debug_assertions) {
+            let path_var = std::env::var_os("PATH").unwrap_or_default();
+            if let Some(setup) = setup_needed(&self.local_data, &path_var, cfg!(windows)) {
+                *self.info.lock().expect("info lock") = setup;
+                return;
+            }
+        }
+        self.launch(Ok(launch_command(&self.local_data)), READY_TIMEOUT);
     }
-}
 
-impl Default for SidecarState {
-    fn default() -> Self {
-        Self::new()
+    pub fn fail(&self, message: String) {
+        *self.info.lock().expect("info lock") = SidecarInfo::Failed { message };
     }
 }

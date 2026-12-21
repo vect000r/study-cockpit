@@ -1,0 +1,132 @@
+use std::ffi::OsStr;
+use std::io::{BufRead, BufReader};
+use std::path::{Path, PathBuf};
+use std::process::{Command, Stdio};
+
+use crate::sidecar::{uv_program, LaunchCommand, SidecarInfo};
+
+pub const LINUX_INSTALL: &str = "curl -LsSf https://astral.sh/uv/install.sh | sh";
+pub const WINDOWS_INSTALL: &str = "winget install --id=astral-sh.uv -e";
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct SyncCommand {
+    pub program: PathBuf,
+    pub args: Vec<String>,
+    pub env: Vec<(String, String)>,
+}
+
+pub fn install_command(windows: bool) -> &'static str {
+    if windows {
+        WINDOWS_INSTALL
+    } else {
+        LINUX_INSTALL
+    }
+}
+
+pub fn find_uv(path_var: &OsStr, windows: bool) -> Option<PathBuf> {
+    std::env::split_paths(path_var)
+        .map(|directory| directory.join(uv_program(windows)))
+        .find(|candidate| candidate.is_file())
+}
+
+pub fn venv_dir(local_data: &Path) -> PathBuf {
+    local_data.join("venv")
+}
+
+pub fn models_dir(local_data: &Path) -> PathBuf {
+    local_data.join("models")
+}
+
+pub fn venv_python(venv: &Path, windows: bool) -> PathBuf {
+    if windows {
+        venv.join("Scripts").join("python.exe")
+    } else {
+        venv.join("bin").join("python")
+    }
+}
+
+pub fn venv_mcp(venv: &Path, windows: bool) -> PathBuf {
+    if windows {
+        venv.join("Scripts").join("cockpit-mcp.exe")
+    } else {
+        venv.join("bin").join("cockpit-mcp")
+    }
+}
+
+pub fn sync_command(uv: &Path, resource_dir: &Path, local_data: &Path) -> SyncCommand {
+    SyncCommand {
+        program: uv.to_path_buf(),
+        args: [
+            "sync",
+            "--frozen",
+            "--project",
+            &resource_dir.to_string_lossy(),
+        ]
+        .map(String::from)
+        .to_vec(),
+        env: vec![(
+            "UV_PROJECT_ENVIRONMENT".to_string(),
+            venv_dir(local_data).to_string_lossy().into_owned(),
+        )],
+    }
+}
+
+pub fn release_command(local_data: &Path, windows: bool) -> LaunchCommand {
+    let venv = venv_dir(local_data);
+    let models = models_dir(local_data);
+    LaunchCommand {
+        program: venv_python(&venv, windows).to_string_lossy().into_owned(),
+        args: ["-m", "cockpit", "serve", "--port", "0"]
+            .map(String::from)
+            .to_vec(),
+        env: vec![
+            (
+                "HF_HOME".to_string(),
+                models.join("huggingface").to_string_lossy().into_owned(),
+            ),
+            (
+                "DOCLING_ARTIFACTS_PATH".to_string(),
+                models.join("docling").to_string_lossy().into_owned(),
+            ),
+        ],
+    }
+}
+
+pub fn is_installed(local_data: &Path, windows: bool) -> bool {
+    venv_python(&venv_dir(local_data), windows).is_file()
+}
+
+pub fn setup_needed(local_data: &Path, path_var: &OsStr, windows: bool) -> Option<SidecarInfo> {
+    if is_installed(local_data, windows) {
+        return None;
+    }
+    Some(SidecarInfo::Setup {
+        uv: find_uv(path_var, windows).is_some(),
+        install: install_command(windows).to_string(),
+    })
+}
+
+pub fn run_sync<F>(command: &SyncCommand, mut progress: F) -> Result<(), String>
+where
+    F: FnMut(&str),
+{
+    let mut child = Command::new(&command.program)
+        .args(&command.args)
+        .envs(command.env.iter().map(|(key, value)| (key, value)))
+        .stdin(Stdio::null())
+        .stdout(Stdio::null())
+        .stderr(Stdio::piped())
+        .spawn()
+        .map_err(|error| error.kind().to_string())?;
+    if let Some(stderr) = child.stderr.take() {
+        for line in BufReader::new(stderr).lines().map_while(Result::ok) {
+            progress(&line);
+        }
+    }
+    let status = child.wait().map_err(|error| error.kind().to_string())?;
+    if status.success() {
+        Ok(())
+    } else {
+        Err(format!("uv sync exited with {status}"))
+    }
+}
