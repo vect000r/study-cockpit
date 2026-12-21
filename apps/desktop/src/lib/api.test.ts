@@ -47,6 +47,22 @@ describe("api client", () => {
     expect(fetchMock.mock.calls[0][1].method).toBe("PUT");
   });
 
+  it("sends a json body on patch", async () => {
+    const fetchMock = respond({ name: "patched" });
+    await createApi({ connection }).patch("/deadlines/1", { name: "patched" }, schema);
+    const [, init] = fetchMock.mock.calls[0];
+    expect(init.method).toBe("PATCH");
+    expect(init.body).toBe('{"name":"patched"}');
+  });
+
+  it("resolves a 204 through the schema without reading json", async () => {
+    const json = vi.fn();
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ ok: true, status: 204, json }));
+    const result = await createApi({ connection }).delete("/deadlines/1", z.void());
+    expect(result).toBeUndefined();
+    expect(json).not.toHaveBeenCalled();
+  });
+
   it("maps an error response to an ApiError with status and code", async () => {
     respond({ detail: "Course already exists" }, 409);
     const failure = createApi({ connection }).get("/courses", schema);
@@ -88,10 +104,7 @@ describe("api client", () => {
   });
 
   it("maps a timeout to an ApiError with the timeout code", async () => {
-    vi.stubGlobal(
-      "fetch",
-      vi.fn().mockRejectedValue(new DOMException("late", "TimeoutError")),
-    );
+    vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new DOMException("late", "TimeoutError")));
     await expect(createApi({ connection }).get("/x", schema)).rejects.toMatchObject({
       status: 0,
       code: "timeout",

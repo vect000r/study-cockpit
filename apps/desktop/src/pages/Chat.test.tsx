@@ -1,6 +1,7 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { MemoryRouter } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { CourseProvider } from "../lib/course";
@@ -19,12 +20,14 @@ vi.mock("../lib/api", () => ({
 }));
 vi.mock("../lib/sse", () => ({ streamChat: (...args: unknown[]) => streamChat(...args) }));
 
-function renderChat() {
+function renderChat(state?: { everything: boolean }) {
   render(
     <QueryClientProvider client={new QueryClient()}>
-      <CourseProvider>
-        <Chat />
-      </CourseProvider>
+      <MemoryRouter initialEntries={[{ pathname: "/chat", state }]}>
+        <CourseProvider>
+          <Chat />
+        </CourseProvider>
+      </MemoryRouter>
     </QueryClientProvider>,
   );
 }
@@ -81,5 +84,11 @@ describe("Chat", () => {
     await userEvent.type(screen.getByLabelText("Question"), "Co?{Enter}");
     await userEvent.click(await screen.findByRole("button", { name: "Cancel" }));
     expect(apiPost.mock.calls[0][0]).toBe("/chat/abc/cancel");
+  });
+
+  it("starts with the course scope when opened from the home shortcut", async () => {
+    renderChat({ everything: false });
+    await waitFor(() => expect(apiGet).toHaveBeenCalled());
+    expect(screen.getByLabelText(/Search everything/)).not.toBeChecked();
   });
 });

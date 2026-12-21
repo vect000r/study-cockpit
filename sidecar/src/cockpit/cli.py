@@ -9,6 +9,7 @@ import typer
 import uvicorn
 
 from cockpit.api.app import create_app
+from cockpit.bootstrap import environment_state
 from cockpit.settings import Settings
 
 app = typer.Typer(add_completion=False, no_args_is_help=True)
@@ -33,6 +34,11 @@ def stop_when_stdin_closes(server: uvicorn.Server) -> None:
 @app.callback()
 def main() -> None:
     return None
+
+
+@app.command()
+def bootstrap() -> None:
+    print(environment_state().model_dump_json())
 
 
 @app.command()

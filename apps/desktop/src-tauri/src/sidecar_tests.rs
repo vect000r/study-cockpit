@@ -92,6 +92,7 @@ fn starts_a_child_and_reads_its_ready_line() {
     let command = LaunchCommand {
         program: "sh".to_string(),
         args: vec!["-c".to_string(), format!("echo noise; echo '{READY}'; cat")],
+        env: vec![],
     };
     let running = start(&command, Duration::from_secs(5)).expect("child starts");
     assert_eq!(running.ready, expected());
@@ -104,6 +105,7 @@ fn kills_a_child_that_ignores_closed_stdin() {
     let command = LaunchCommand {
         program: "sh".to_string(),
         args: vec!["-c".to_string(), format!("echo '{READY}'; sleep 30")],
+        env: vec![],
     };
     let running = start(&command, Duration::from_secs(5)).expect("child starts");
     let started = std::time::Instant::now();
@@ -117,6 +119,7 @@ fn fails_when_the_program_is_missing() {
     let command = LaunchCommand {
         program: "definitely-not-a-program".to_string(),
         args: vec![],
+        env: vec![],
     };
     assert!(matches!(
         start(&command, Duration::from_secs(1)),

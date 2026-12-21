@@ -23,6 +23,41 @@ export const modeStateSchema = z.object({
   key_set: z.boolean(),
 });
 
+export const googleStatusSchema = z.object({
+  client_set: z.boolean(),
+  connected: z.boolean(),
+  connecting: z.boolean(),
+  error: z.string().nullable(),
+  scopes: z.array(z.string()),
+  can_write: z.boolean(),
+  can_read: z.boolean(),
+});
+export type GoogleStatus = z.infer<typeof googleStatusSchema>;
+
+export const calendarDeadlineSchema = z.object({
+  id: z.string(),
+  title: z.string(),
+  course: z.string().nullable(),
+  start: z.string(),
+  all_day: z.boolean(),
+  link: z.string().nullable(),
+  repo_link: z.string().nullable(),
+  source: z.string().optional(),
+  calendar: z.string().nullable().optional(),
+  read_only: z.boolean().optional(),
+});
+export const calendarItemSchema = z.object({
+  id: z.string(),
+  summary: z.string(),
+  color: z.string().nullable(),
+  primary: z.boolean(),
+  selected: z.boolean(),
+});
+export const calendarItemsSchema = z.array(calendarItemSchema);
+export type CalendarItem = z.infer<typeof calendarItemSchema>;
+export type CalendarDeadline = z.infer<typeof calendarDeadlineSchema>;
+export const deadlinesSchema = z.array(calendarDeadlineSchema);
+
 export const testResultSchema = z.object({ ok: z.boolean(), code: z.string().nullable() });
 
 export const setupItemSchema = z.object({
@@ -154,3 +189,68 @@ export type Proposal = z.infer<typeof proposalSchema>;
 export type Rejected = z.infer<typeof rejectedSchema>;
 export type Generated = z.infer<typeof generatedSchema>;
 export type CardRecord = z.infer<typeof cardRecordSchema>;
+
+export const deadlineSchema = z.object({
+  title: z.string(),
+  days_left: z.number(),
+});
+
+export const repoEntrySchema = z.object({
+  repo: z.string(),
+  url: z.string(),
+  default_branch: z.string().nullable().optional(),
+  last_commit: z
+    .object({
+      sha: z.string(),
+      message: z.string(),
+      date: z.string().nullable().optional(),
+    })
+    .nullable()
+    .optional(),
+  open_issues: z.number(),
+  open_prs: z.number(),
+  ci: z.enum(["success", "failure", "none"]).catch("none"),
+  deadline: deadlineSchema.nullable().optional(),
+  error: z.string().nullable().optional(),
+});
+
+export const mineEntrySchema = z.object({
+  repo: z.string(),
+  description: z.string().nullable().optional(),
+  is_private: z.boolean(),
+  is_archived: z.boolean(),
+  updated_at: z.string(),
+  url: z.string(),
+  suggested: z.boolean(),
+});
+
+export const repoEntriesSchema = z.array(repoEntrySchema);
+export const mineEntriesSchema = z.array(mineEntrySchema);
+
+export type RepoEntry = z.infer<typeof repoEntrySchema>;
+export type MineEntry = z.infer<typeof mineEntrySchema>;
+
+export const REPO_NAME =
+  /^[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})\/(?!\.{1,2}$)[A-Za-z0-9._-]{1,100}$/;
+
+const partError = z.string().nullable();
+
+export const overviewSchema = z.object({
+  course: z.string(),
+  title: z.string(),
+  sources: z.object({ count: z.number(), recent: z.array(sourceSchema), error: partError }),
+  chats: z.object({
+    recent: z.array(z.object({ title: z.string(), date: z.string(), path: z.string() })),
+    error: partError,
+  }),
+  cards: z.object({
+    total: z.number(),
+    decks: z.record(z.string(), z.number()),
+    synced_at: z.string().nullable(),
+    error: partError,
+  }),
+  deadlines: z.object({ next: z.array(calendarDeadlineSchema), error: partError }),
+  repos: z.object({ entries: z.array(repoEntrySchema), error: partError }),
+});
+
+export type Overview = z.infer<typeof overviewSchema>;

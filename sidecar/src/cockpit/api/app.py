@@ -10,17 +10,23 @@ from cockpit import __version__
 from cockpit.api import health
 from cockpit.api.routes import (
     anki,
+    calendars,
     cards,
     chat,
     config,
     courses,
+    deadlines,
+    google,
     ingest,
     llm,
+    overview,
+    repos,
     search,
     setup,
     source_files,
     sources,
 )
+from cockpit.api.routes.google import GoogleFlow
 from cockpit.api.routes.llm import stored_key
 from cockpit.api.security import ALLOWED_ORIGINS, HostGuard, TokenGuard, allowed_hosts
 from cockpit.chat.service import ChatService
@@ -33,6 +39,10 @@ from cockpit.ingest.convert import convert
 from cockpit.ingest.jobs import JobQueue
 from cockpit.ingest.models import IngestError, IngestResult
 from cockpit.ingest.worker import DEFAULT_CONVERTER
+from cockpit.integrations.gcal.calendar import CalendarApi
+from cockpit.integrations.gcal.deadlines import DeadlineService
+from cockpit.integrations.gcal.external import ExternalCalendars
+from cockpit.integrations.gcal.tokens import GoogleTokens
 from cockpit.llm.backend import ChatBackend
 from cockpit.llm.claude_cli import ClaudeCliBackend, RunLimiter
 from cockpit.settings import Settings
@@ -101,6 +111,12 @@ def create_app(
             stored_key,
         )
     )
+    app.state.google = GoogleTokens()
+    app.state.google_flow = GoogleFlow()
+    calendar_api = CalendarApi(app.state.google)
+    app.state.deadlines = DeadlineService(calendar_api, app.state.store)
+    app.state.external = ExternalCalendars(calendar_api, app.state.store, app.state.google)
+    app.state.deadlines.sources.append(app.state.external.source)
     app.state.chat = ChatService(
         app.state.index, app.state.backend_factory, ChatStore(settings.data_dir)
     )
@@ -116,6 +132,11 @@ def create_app(
     app.include_router(anki.router)
     app.include_router(chat.router)
     app.include_router(llm.router)
+    app.include_router(repos.router)
+    app.include_router(google.router)
+    app.include_router(deadlines.router)
+    app.include_router(calendars.router)
+    app.include_router(overview.router)
 
     @app.exception_handler(Exception)
     async def hide_error(_request: Request, _error: Exception) -> JSONResponse:
