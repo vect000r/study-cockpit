@@ -275,3 +275,4 @@ select:focus-visible,
 .panels { display: grid; grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); gap: 1rem; }
 .panel { border: 1px solid var(--border, #ccc); border-radius: 6px; padding: 0.75rem; }
 .banner { padding: 0.5rem 0.75rem; border: 1px solid var(--border, #ccc); border-radius: 6px; margin-bottom: 1rem; }
+.first-run { max-width: 40rem; margin: 3rem auto; padding: 0 1rem; }

@@ -6,7 +6,7 @@ import { getSidecarInfo, restartSidecar } from "../lib/sidecar";
 
 const healthSchema = z.object({ status: z.literal("ok"), version: z.string() });
 
-type Status = "starting" | "ok" | "failed";
+type Status = "starting" | "setup" | "ok" | "failed";
 
 const POLL_MS = 2000;
 
