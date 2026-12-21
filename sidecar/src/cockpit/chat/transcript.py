@@ -12,6 +12,11 @@ def one_line(text: str) -> str:
     return " ".join(text.split())
 
 
+def inert(text: str) -> str:
+    """Stop model output from planting runnable Obsidian blocks (DataviewJS, Templater)."""
+    return text.replace("```", "\\`\\`\\`").replace("<%", "&lt;%")
+
+
 def link_target(path: str) -> str:
     stem = Path(path).stem
     return f"Sources/{stem}" if "/Sources/" in f"/{path}" else stem
@@ -23,7 +28,7 @@ def citation_links(citation: Citation, target: str) -> list[str]:
 
 
 def render_turn(question: str, result: AnswerResult, targets: Mapping[str, str]) -> str:
-    lines = ["**Question**", "", question.strip(), "", "**Answer**", ""]
+    lines = ["**Question**", "", inert(question.strip()), "", "**Answer**", ""]
     if result.status is AnswerStatus.refused:
         lines += [REFUSED_TEXT, ""]
     for segment in result.segments:
@@ -31,7 +36,7 @@ def render_turn(question: str, result: AnswerResult, targets: Mapping[str, str])
         for citation in segment.citations:
             target = targets.get(citation.chunk_id, citation.chunk_id)
             links += [link for link in citation_links(citation, target) if link not in links]
-        lines += [" ".join([segment.text.strip(), *links]), ""]
+        lines += [" ".join([inert(segment.text.strip()), *links]), ""]
         lines += [f"> {one_line(citation.quote)}" for citation in segment.citations] + [""]
     if result.dropped:
         lines += ["> [!note]- Dropped"]

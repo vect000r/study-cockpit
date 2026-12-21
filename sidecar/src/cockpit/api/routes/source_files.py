@@ -18,6 +18,11 @@ MEDIA_TYPES = {
     ".htm": "text/html",
     ".md": "text/markdown",
 }
+# Ingested files are untrusted: never let a browser run them in the sidecar origin.
+SAFE_HEADERS = {
+    "Content-Security-Policy": "sandbox; default-src 'none'",
+    "X-Content-Type-Options": "nosniff",
+}
 
 
 def sources_dir(source: Source, request: Request) -> Path:
@@ -35,7 +40,7 @@ def source_file(doc_id: str, request: Request) -> FileResponse:
     for suffix, media_type in MEDIA_TYPES.items():
         candidate = files / f"{source.slug}{suffix}"
         if candidate.is_file() and candidate.resolve().parent == files.resolve():
-            return FileResponse(candidate, media_type=media_type)
+            return FileResponse(candidate, media_type=media_type, headers=SAFE_HEADERS)
     raise HTTPException(status_code=404, detail="Original file is missing")
 
 
