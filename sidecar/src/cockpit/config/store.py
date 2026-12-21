@@ -16,6 +16,7 @@ class Config(BaseModel):
     search_everything: bool = False
     llm_mode: LlmMode = "plan"
     study_calendar_id: str | None = None
+    read_calendars: list[str] | None = None
 
     @field_validator("courses_dir")
     @classmethod

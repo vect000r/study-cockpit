@@ -24,6 +24,9 @@ class Deadline(BaseModel):
     all_day: bool
     link: str | None
     repo_link: str | None
+    source: str = "study"
+    calendar: str | None = None
+    read_only: bool = False
 
 
 class Window(BaseModel):

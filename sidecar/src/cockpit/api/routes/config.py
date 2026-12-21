@@ -20,6 +20,7 @@ def write_config(config: Config, request: Request) -> Config:
         raise HTTPException(status_code=422, detail="Vault path is not a directory")
     stored = get_store(request).load()
     config.study_calendar_id = stored.study_calendar_id
+    config.read_calendars = stored.read_calendars
     get_store(request).save(config)
     request.app.state.index.refresh_watching()
     return config

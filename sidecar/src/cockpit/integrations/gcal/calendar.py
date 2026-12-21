@@ -1,3 +1,5 @@
+from urllib.parse import quote
+
 import httpx
 
 from cockpit.integrations.gcal.tokens import GoogleError, GoogleTokens, http_client
@@ -11,6 +13,10 @@ ERRORS = {
     410: "not_found",
     409: "conflict",
 }
+
+
+def quoted(value: str) -> str:
+    return quote(value, safe="")
 
 
 class CalendarApi:
@@ -44,8 +50,11 @@ class CalendarApi:
                 return items
             query["pageToken"] = token
 
+    async def list_calendars(self) -> list[dict]:
+        return await self.pages("/users/me/calendarList", {})
+
     async def get_calendar(self, calendar_id: str) -> dict:
-        return await self.call("GET", f"/calendars/{calendar_id}")
+        return await self.call("GET", f"/calendars/{quoted(calendar_id)}")
 
     async def insert_calendar(self, summary: str, timezone: str | None) -> dict:
         body = {"summary": summary}
@@ -54,16 +63,18 @@ class CalendarApi:
         return await self.call("POST", "/calendars", body=body)
 
     async def list_events(self, calendar_id: str, params: dict) -> list[dict]:
-        return await self.pages(f"/calendars/{calendar_id}/events", params)
+        return await self.pages(f"/calendars/{quoted(calendar_id)}/events", params)
 
     async def get_event(self, calendar_id: str, event_id: str) -> dict:
-        return await self.call("GET", f"/calendars/{calendar_id}/events/{event_id}")
+        return await self.call("GET", f"/calendars/{quoted(calendar_id)}/events/{quoted(event_id)}")
 
     async def insert_event(self, calendar_id: str, body: dict) -> dict:
-        return await self.call("POST", f"/calendars/{calendar_id}/events", body=body)
+        return await self.call("POST", f"/calendars/{quoted(calendar_id)}/events", body=body)
 
     async def patch_event(self, calendar_id: str, event_id: str, body: dict) -> dict:
-        return await self.call("PATCH", f"/calendars/{calendar_id}/events/{event_id}", body=body)
+        return await self.call(
+            "PATCH", f"/calendars/{quoted(calendar_id)}/events/{quoted(event_id)}", body=body
+        )
 
     async def delete_event(self, calendar_id: str, event_id: str) -> None:
-        await self.call("DELETE", f"/calendars/{calendar_id}/events/{event_id}")
+        await self.call("DELETE", f"/calendars/{quoted(calendar_id)}/events/{quoted(event_id)}")
