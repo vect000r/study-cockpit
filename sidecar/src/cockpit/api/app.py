@@ -19,6 +19,7 @@ from cockpit.api.routes import (
     google,
     ingest,
     llm,
+    overview,
     repos,
     search,
     setup,
@@ -135,6 +136,7 @@ def create_app(
     app.include_router(google.router)
     app.include_router(deadlines.router)
     app.include_router(calendars.router)
+    app.include_router(overview.router)
 
     @app.exception_handler(Exception)
     async def hide_error(_request: Request, _error: Exception) -> JSONResponse:
