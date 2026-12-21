@@ -23,7 +23,7 @@ The consent screen asks for three scopes. You may untick some; each feature chec
 | `calendar.calendarlist.readonly` | listing your calendars so you can tick which to read |
 | `calendar.events.readonly` | reading events of the calendars you ticked |
 
-The app writes only to the "Study" calendar and reads only the calendars you tick. Other calendars' events are never saved to the vault or sent to Claude. **Disconnect Google** revokes the token at Google and deletes it from the keychain. The stored client stays until you replace it.
+The app writes only to the "Study" calendar and reads only the calendars you tick. Other calendars' events are never saved to the vault or sent to Claude. **Disconnect Google** revokes the token at Google and deletes it from the keychain.
 
 Errors you may see: `client_user_mismatch` (sign in with the account that created the client), `access_denied`, `invalid_client` and `timeout` (the sign-in page waits 5 minutes).
 
