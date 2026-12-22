@@ -32,8 +32,7 @@ from cockpit.api.security import ALLOWED_ORIGINS, HostGuard, TokenGuard, allowed
 from cockpit.chat.service import ChatService
 from cockpit.chat.state import ChatStore
 from cockpit.config.store import ConfigStore
-from cockpit.index.chunker import make_hybrid_chunker
-from cockpit.index.embedder import Embedder, QwenEmbedder
+from cockpit.index.embedder import Embedder, OnnxEmbedder
 from cockpit.index.service import IndexService
 from cockpit.ingest.convert import convert
 from cockpit.ingest.jobs import JobQueue
@@ -54,7 +53,6 @@ def create_app(
     settings: Settings | None = None,
     converter: str = DEFAULT_CONVERTER,
     embedder_factory: Callable[[str], Embedder] | None = None,
-    chunker_factory: Callable[[str], object] | None = None,
     backend_factory: Callable[[], ChatBackend] | None = None,
 ) -> FastAPI:
     settings = settings or Settings()
@@ -89,12 +87,10 @@ def create_app(
         app.state.store.load,
         embedder_factory
         or (
-            lambda model: QwenEmbedder(
+            lambda model: OnnxEmbedder(
                 model, settings.embedding_dim, settings.embedding_batch_size, models_dir
             )
         ),
-        chunker_factory
-        or (lambda model: make_hybrid_chunker(model, settings.chunk_max_tokens, models_dir)),
     )
     app.state.jobs = JobQueue(
         run_ingest, app.state.index.on_ingest_done, app.state.index.release_embedder

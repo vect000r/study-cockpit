@@ -9,16 +9,15 @@ Audit for PKG-01. Licences were read from the package registries (PyPI and npm) 
 | Tauri 2 | MIT or Apache-2.0 | Desktop shell: window, native dialogs, sidecar launch |
 | React 19 | MIT | Desktop user interface |
 | pdfjs-dist | Apache-2.0 | Shows source PDFs and highlights cited quotes |
-| Docling | MIT | Parses PDF, DOCX, PPTX, HTML and Markdown into text with page and box provenance; its HybridChunker splits sources |
-| docling-layout-heron (model) | Apache-2.0 | Layout analysis inside Docling |
-| docling-models (models) | CDLA-Permissive-2.0 and Apache-2.0 | Table and layout models inside Docling |
-| EasyOCR | Apache-2.0 | Optional OCR with Polish and English models, used by Docling when OCR is on (checked in the installed package metadata on 2026-12-20) |
-| python-bidi | LGPL (PyPI classifier) | Pulled in by EasyOCR; used unmodified as an imported library |
-| pypdfium2 | BSD-3-Clause or Apache-2.0 (bundled PDFium is BSD-3-Clause) | PDF rendering and text extraction for Docling; the replacement for PyMuPDF |
+| pypdfium2 | BSD-3-Clause or Apache-2.0 (bundled PDFium is BSD-3-Clause) | Reads PDF text with page and box positions and renders pictures for OCR; the replacement for PyMuPDF |
+| python-pptx, python-docx | MIT | Read slides, speaker notes, Word documents and their pictures |
+| Beautiful Soup | MIT | Reads HTML pages |
+| RapidOCR | Apache-2.0 | OCR for scans, images and pictures inside slides, PDFs and Word files, on ONNX Runtime |
+| PP-OCR models (bundled with RapidOCR) | Apache-2.0 | Text detection and multilingual recognition, including Polish |
 | LanceDB | Apache-2.0 | Embedded vector, full-text and hybrid index |
 | sentence-transformers | Apache-2.0 | Runs the embedding models |
-| Qwen3-Embedding-0.6B (weights) | Apache-2.0 | Default embedding model |
-| EmbeddingGemma 2 (weights) | Apache-2.0 | Low-end embedding option (270M text backbone) |
+| EmbeddingGemma 2 (weights) | Apache-2.0 | Default embedding model, 4-bit ONNX build (270M text backbone) |
+| Qwen3-Embedding-0.6B (weights) | Apache-2.0 | Optional larger embedding model |
 | FastAPI | MIT | Local sidecar API on 127.0.0.1 |
 | mcp (Python SDK) | MIT | stdio MCP server `cockpit-mcp` |
 | genanki | MIT | Builds `.apkg` files as the Anki export fallback |
@@ -29,9 +28,9 @@ Audit for PKG-01. Licences were read from the package registries (PyPI and npm) 
 
 | Dependency | Licence | Why excluded | Alternative |
 |---|---|---|---|
-| PyMuPDF | AGPL-3.0 or commercial | AGPL is not accepted | pypdfium2 through Docling |
-| pymupdf-layout | Unverified | Licence could not be confirmed | Docling layout models |
-| Marker | GPL code and restricted model weights | Weights limit commercial use | Docling |
+| PyMuPDF | AGPL-3.0 or commercial | AGPL is not accepted | pypdfium2 |
+| pymupdf-layout | Unverified | Licence could not be confirmed | pypdfium2 and RapidOCR |
+| Marker | GPL code and restricted model weights | Weights limit commercial use | pypdfium2 and RapidOCR |
 | embeddinggemma-300m | Gemma licence, gated | Gated terms with use restrictions | Qwen3-Embedding-0.6B, or the EmbeddingGemma 2 Apache-2.0 weights |
 
 No AGPL or GPL dependency is used.

@@ -6,7 +6,7 @@ from pathlib import Path
 from cockpit.ingest.models import Converter, IngestError, RawDocument
 from cockpit.settings import Settings
 
-DEFAULT_CONVERTER = "cockpit.ingest.convert:DoclingConverter"
+DEFAULT_CONVERTER = "cockpit.ingest.fast:FastConverter"
 KILL_GRACE_SECONDS = 5
 
 

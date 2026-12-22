@@ -25,7 +25,7 @@ def run_search(body: SearchRequest, request: Request) -> list[Hit]:
     service = service_of(request)
     vault, courses_dir = vault_of(request)
     known = {course.name for course in list_courses(vault, courses_dir)}
-    store, embedder, _ = service.open()
+    store, embedder = service.open()
     try:
         return search(store, embedder, body.query, body.scope, known, body.k)
     except ValueError as error:

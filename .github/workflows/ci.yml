@@ -35,7 +35,7 @@ jobs:
       - run: uv sync --frozen
       - run: uv run ruff check
       - run: uv run ruff format --check
-      - run: uv run pytest -m "not docling and not slow"
+      - run: uv run pytest -m "not slow"
 
   web:
     runs-on: ubuntu-22.04
@@ -109,8 +109,7 @@ jobs:
       - uses: actions/cache@v4
         with:
           path: |
-            ~/.cache/docling
             ~/.cache/huggingface
           key: models-${{ runner.os }}-${{ hashFiles('sidecar/uv.lock') }}
       - run: uv sync --frozen
-      - run: uv run pytest -m "docling or slow" || [ $? -eq 5 ]
+      - run: uv run pytest -m slow || [ $? -eq 5 ]

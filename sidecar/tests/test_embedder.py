@@ -2,9 +2,9 @@ import math
 
 import pytest
 
-from cockpit.index.embedder import HashEmbedder, QwenEmbedder
+from cockpit.index.embedder import DEFAULT_MODEL, MODELS, HashEmbedder, OnnxEmbedder
 
-MODEL = "Qwen/Qwen3-Embedding-0.6B"
+MODEL = DEFAULT_MODEL
 CORPUS = [
     "Pierwsza zasada termodynamiki mówi, że energia wewnętrzna układu jest zachowana.",
     "Mitochondria wytwarzają ATP w procesie oddychania komórkowego.",
@@ -34,13 +34,13 @@ def test_hash_embedder_ranks_shared_words_higher():
     assert scores.index(max(scores)) == 0
 
 
-@pytest.fixture(scope="module")
-def qwen(tmp_path_factory):
-    return QwenEmbedder(MODEL, 768, 4, tmp_path_factory.mktemp("models"))
+@pytest.fixture(scope="module", params=sorted(MODELS))
+def qwen(request, tmp_path_factory):
+    return OnnxEmbedder(request.param, 768, 1, tmp_path_factory.mktemp("models"))
 
 
 @pytest.mark.slow
-def test_qwen_dimension_norm_and_query_prompt(qwen):
+def test_dimension_norm_and_query_prompt(qwen):
     vector = qwen.embed_query("zasada zachowania energii")
     assert qwen.dim == len(vector) == 768
     assert math.isclose(dot(vector, vector), 1.0, abs_tol=1e-2)
@@ -74,12 +74,12 @@ class FakeSession:
         return numpy.ones((len(texts), dim)) / math.sqrt(dim)
 
 
-def test_qwen_loads_lazily_and_unloads_when_idle(monkeypatch, tmp_path):
+def test_model_loads_lazily_and_unloads_when_idle(monkeypatch, tmp_path):
     import time
 
     monkeypatch.setattr("cockpit.index.embedder.OnnxSession", FakeSession)
     FakeSession.loads = 0
-    embedder = QwenEmbedder(MODEL, 8, 2, tmp_path, idle_seconds=0.05)
+    embedder = OnnxEmbedder(MODEL, 8, 2, tmp_path, idle_seconds=0.05)
     assert embedder.session is None
     assert len(embedder.embed_documents(["a", "b", "c"])) == 3
     assert FakeSession.loads == 1
@@ -91,6 +91,6 @@ def test_qwen_loads_lazily_and_unloads_when_idle(monkeypatch, tmp_path):
     assert embedder.session is None
 
 
-def test_qwen_rejects_models_without_an_onnx_build(tmp_path):
+def test_rejects_models_without_an_onnx_build(tmp_path):
     with pytest.raises(ValueError):
-        QwenEmbedder("other/model", 8, 2, tmp_path)
+        OnnxEmbedder("other/model", 8, 2, tmp_path)

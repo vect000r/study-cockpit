@@ -24,8 +24,7 @@ def auth() -> dict[str, str]:
 
 @pytest.fixture(autouse=True)
 def offline_models(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr("cockpit.api.app.QwenEmbedder", lambda _m, dim, _b, _c: HashEmbedder(dim))
-    monkeypatch.setattr("cockpit.api.app.make_hybrid_chunker", lambda *_args: None)
+    monkeypatch.setattr("cockpit.api.app.OnnxEmbedder", lambda _m, dim, _b, _c: HashEmbedder(dim))
 
 
 @pytest.fixture

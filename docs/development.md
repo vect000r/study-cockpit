@@ -23,11 +23,11 @@ npm run tauri dev
 
 | Part | Commands |
 | --- | --- |
-| sidecar, in `sidecar/` | `uv run ruff check`, `uv run ruff format --check`, `uv run pytest -m "not docling and not slow"` |
+| sidecar, in `sidecar/` | `uv run ruff check`, `uv run ruff format --check`, `uv run pytest -m "not slow"` |
 | web, in `apps/desktop/` | `npm run lint`, `npx tsc --noEmit`, `npm test` |
 | Rust, in `apps/desktop/src-tauri/` | `cargo fmt --check`, `cargo clippy --all-targets -- -D warnings`, `cargo test` |
 
-Markers: `docling` needs the Docling models and `slow` may download models. CI runs them in a separate job when ingest or index code changes: `uv run pytest -m "docling or slow"`.
+Marker: `slow` may download models. CI runs these tests in a separate job when ingest or index code changes: `uv run pytest -m slow`.
 
 ## Release
 

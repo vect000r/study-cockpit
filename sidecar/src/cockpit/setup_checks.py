@@ -9,7 +9,6 @@ from pydantic import BaseModel
 COMMAND_TIMEOUT = 5.0
 ANKI_TIMEOUT = 2.0
 ANKI_URL = "http://127.0.0.1:8765"
-DOCLING_MODELS_DIR = "docling/models"
 CLAUDE_PLAN_NOTE = "Uses your own Claude plan limits"
 CLAUDE_HINT = "Install Claude Code, run `claude` once and sign in"
 ANKI_HINT = "Open Anki with the AnkiConnect add-on"
@@ -93,11 +92,6 @@ def huggingface_hub_dir() -> Path:
     return base / "hub"
 
 
-def docling_models_dir() -> Path:
-    explicit = os.environ.get("DOCLING_ARTIFACTS_PATH")
-    return Path(explicit) if explicit else Path.home() / ".cache" / DOCLING_MODELS_DIR
-
-
 def has_files(directory: Path) -> bool:
     return directory.is_dir() and any(directory.iterdir())
 
@@ -106,16 +100,7 @@ def embedding_cached(model: str, hub_dir: Path) -> bool:
     return has_files(hub_dir / f"models--{model.replace('/', '--')}" / "snapshots")
 
 
-def check_models(
-    embedding_model: str, hub_dir: Path | None = None, docling_dir: Path | None = None
-) -> CheckResult:
-    embedding = embedding_cached(embedding_model, hub_dir or huggingface_hub_dir())
-    docling = has_files(docling_dir or docling_models_dir())
-    missing = [
-        name
-        for name, present in (("embedding model", embedding), ("Docling models", docling))
-        if not present
-    ]
-    if missing:
-        return failed("models", f"Not downloaded yet: {', '.join(missing)}", MODELS_HINT)
-    return passed("models", "Embedding and Docling models are cached")
+def check_models(embedding_model: str, hub_dir: Path | None = None) -> CheckResult:
+    if not embedding_cached(embedding_model, hub_dir or huggingface_hub_dir()):
+        return failed("models", "Not downloaded yet: embedding model", MODELS_HINT)
+    return passed("models", "The embedding model is cached")

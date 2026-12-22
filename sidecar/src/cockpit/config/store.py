@@ -8,11 +8,14 @@ from pydantic import BaseModel, field_validator
 from cockpit.llm.modes import LlmMode
 from cockpit.vault.paths import safe_name
 
+# Earlier versions saved this default; it is much slower and needs far more memory.
+RETIRED_DEFAULTS = {"Qwen/Qwen3-Embedding-0.6B"}
+
 
 class Config(BaseModel):
     vault_path: Path | None = None
     courses_dir: str = "Courses"
-    embedding_model: str = "Qwen/Qwen3-Embedding-0.6B"
+    embedding_model: str = "google/embeddinggemma-2"
     search_everything: bool = False
     llm_mode: LlmMode = "plan"
     study_calendar_id: str | None = None
@@ -22,6 +25,11 @@ class Config(BaseModel):
     @classmethod
     def courses_dir_is_safe(cls, value: str) -> str:
         return safe_name(value)
+
+    @field_validator("embedding_model")
+    @classmethod
+    def replace_retired_default(cls, value: str) -> str:
+        return "google/embeddinggemma-2" if value in RETIRED_DEFAULTS else value
 
 
 class ConfigStore:

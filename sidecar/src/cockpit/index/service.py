@@ -36,17 +36,15 @@ class IndexService:
         settings: Settings,
         load_config: Callable[[], Config],
         embedder_factory: Callable[[str], Embedder],
-        chunker_factory: Callable[[str], object] | None = None,
     ) -> None:
         self.settings = settings
         self.load_config = load_config
         self.embedder_factory = embedder_factory
-        self.chunker_factory = chunker_factory
         self.lock = threading.RLock()
         self.write_lock = threading.Lock()
         self.watcher: VaultWatcher | None = None
         self.watch_requested = False
-        self.opened: tuple[tuple[Path, str], IndexStore, Embedder, object] | None = None
+        self.opened: tuple[tuple[Path, str], IndexStore, Embedder] | None = None
         self.state = "idle"
         self.done = 0
         self.total = 0
@@ -58,7 +56,7 @@ class IndexService:
             raise LookupError("Vault is not configured")
         return vault, config
 
-    def open(self) -> tuple[IndexStore, Embedder, object]:
+    def open(self) -> tuple[IndexStore, Embedder]:
         vault, config = self.vault()
         key = (vault, config.embedding_model)
         with self.lock:
@@ -66,10 +64,7 @@ class IndexService:
                 embedder = self.embedder_factory(config.embedding_model)
                 meta = Meta(model=config.embedding_model, dim=embedder.dim)
                 store = IndexStore(index_dir(self.settings.data_dir, vault), meta)
-                chunker = (
-                    self.chunker_factory(config.embedding_model) if self.chunker_factory else None
-                )
-                self.opened = (key, store, embedder, chunker)
+                self.opened = (key, store, embedder)
             return self.opened[1:]
 
     def release_embedder(self) -> None:
@@ -80,15 +75,15 @@ class IndexService:
 
     def on_ingest_done(self, result: IngestResult) -> None:
         vault, _ = self.vault()
-        store, embedder, chunker = self.open()
-        item = source_item(vault, result.course, result.markdown_path, self.settings, chunker)
+        store, embedder = self.open()
+        item = source_item(vault, result.course, result.markdown_path, self.settings)
         if item is not None:
             with self.write_lock:
                 Indexer(store, embedder).index_document(*item)
 
     def sync_notes(self) -> None:
         vault, config = self.vault()
-        store, embedder, _ = self.open()
+        store, embedder = self.open()
         items = note_items(vault, config.courses_dir, self.settings)
         kept = {record.doc_id for record, _ in items}
         with self.write_lock:
@@ -103,7 +98,7 @@ class IndexService:
 
     def sync_paths(self, paths: set[Path]) -> None:
         vault, config = self.vault()
-        store, embedder, _ = self.open()
+        store, embedder = self.open()
         with self.write_lock:
             indexer = Indexer(store, embedder)
             for path in sorted(paths):
@@ -154,7 +149,7 @@ class IndexService:
 
     def rebuild(self) -> bool:
         vault, config = self.vault()
-        store, embedder, chunker = self.open()
+        store, embedder = self.open()
         with self.lock:
             if self.state == "running":
                 return False
@@ -165,7 +160,7 @@ class IndexService:
 
         def run() -> None:
             try:
-                items = source_items(vault, config.courses_dir, self.settings, chunker)
+                items = source_items(vault, config.courses_dir, self.settings)
                 items += note_items(vault, config.courses_dir, self.settings)
                 self.total = len(items)
                 with self.write_lock:
@@ -189,7 +184,7 @@ class IndexService:
                 done=0,
                 total=0,
             )
-        store, _, _ = self.open()
+        store, _ = self.open()
         documents, chunks = store.table("documents"), store.table("chunks")
         return IndexStatus(
             state=self.state,

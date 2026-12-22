@@ -21,7 +21,7 @@ class Settings(BaseSettings):
     ocr_engine: OcrEngine = "easyocr"
     ocr_languages: list[str] = ["pl", "en"]
     embedding_dim: int = 768
-    embedding_batch_size: int = 4
+    embedding_batch_size: int = 1
     chunk_max_tokens: int = 512
     pack_target_chars: int = 1200
     pack_overlap_blocks: int = 1

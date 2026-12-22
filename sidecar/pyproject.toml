@@ -5,8 +5,7 @@ description = "Study Cockpit sidecar: local API, CLI and MCP server"
 requires-python = ">=3.12,<3.14"
 license = "MIT"
 dependencies = [
-    "docling>=2.159.1",
-    "easyocr>=1.7.2",
+    "beautifulsoup4>=4.12",
     "fastapi>=0.115",
     "genanki>=0.13.1",
     "httpx>=0.28",
@@ -14,10 +13,15 @@ dependencies = [
     "lancedb==0.42.1",
     "mcp>=1.9,<2",
     "onnxruntime>=1.20",
+    "pillow>=10",
     "platformdirs>=4.3",
     "psutil>=6",
+    "python-docx>=1.1",
+    "python-pptx>=1.0",
     "pydantic>=2.9",
+    "pypdfium2>=4.30",
     "pydantic-settings>=2.6",
+    "rapidocr>=3.4,<4",
     "tokenizers>=0.21,<1",
     "typer>=0.15",
     "uvicorn>=0.32",
@@ -46,6 +50,5 @@ packages = ["src/cockpit"]
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 markers = [
-    "docling: needs Docling models",
     "slow: slow tests that may download models",
 ]
