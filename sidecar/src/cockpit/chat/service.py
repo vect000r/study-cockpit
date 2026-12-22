@@ -88,7 +88,7 @@ class ChatService:
         return True
 
     def load(self, chunk_ids: list[str]) -> tuple[dict[str, Chunk], dict[str, str], dict[str, str]]:
-        store, _, _ = self.index.open()
+        store, _ = self.index.open()
         table = store.table("chunks")
         if table is None or not chunk_ids:
             return {}, {}, {}

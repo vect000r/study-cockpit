@@ -1,6 +1,6 @@
 from pathlib import Path
 
-from cockpit.index.chunker import hybrid_chunks, pack_blocks
+from cockpit.index.chunker import pack_blocks
 from cockpit.index.indexer import ChunkMaker, DocumentRecord
 from cockpit.index.models import Chunk
 from cockpit.index.schema import SOURCE
@@ -10,20 +10,20 @@ from cockpit.vault.courses import list_courses, read_front_matter
 
 
 def source_items(
-    vault: Path, courses_dir: str, settings: Settings, chunker=None
+    vault: Path, courses_dir: str, settings: Settings
 ) -> list[tuple[DocumentRecord, ChunkMaker]]:
     items = []
     for course in list_courses(vault, courses_dir):
         sources = vault / courses_dir / course.name / "Sources"
         for markdown in sorted(sources.glob("*.md")):
-            item = source_item(vault, course.name, markdown, settings, chunker)
+            item = source_item(vault, course.name, markdown, settings)
             if item is not None:
                 items.append(item)
     return items
 
 
 def source_item(
-    vault: Path, course: str, markdown: Path, settings: Settings, chunker=None
+    vault: Path, course: str, markdown: Path, settings: Settings
 ) -> tuple[DocumentRecord, ChunkMaker] | None:
     fields = read_front_matter(markdown)
     doc_id = str(fields.get("doc_id", ""))
@@ -42,16 +42,6 @@ def source_item(
     def make_chunks() -> list[Chunk]:
         body = body_of(markdown.read_text(encoding="utf-8"))
         blocks = read_provenance(provenance)
-        docling = vault / ".cockpit" / "docling" / f"{doc_id}.json"
-        if chunker is not None and docling.is_file():
-            try:
-                chunks = hybrid_chunks(
-                    doc_id, course, body, blocks, docling.read_text(encoding="utf-8"), chunker
-                )
-            except ValueError:
-                chunks = []
-            if chunks:
-                return chunks
         return pack_blocks(
             doc_id, course, body, blocks, settings.pack_target_chars, settings.pack_overlap_blocks
         )

@@ -5,7 +5,7 @@ from typing import Any
 from mcp.server.fastmcp import FastMCP
 
 from cockpit.config.store import ConfigStore
-from cockpit.index.embedder import QwenEmbedder
+from cockpit.index.embedder import OnnxEmbedder
 from cockpit.index.schema import Meta
 from cockpit.index.store import IndexStore, index_dir
 from cockpit.mcp.tools import CockpitTools
@@ -66,7 +66,7 @@ def build_tools(vault: Path | None, scope: list[str] | None, settings: Settings)
     )
 
     def embedder():
-        return QwenEmbedder(
+        return OnnxEmbedder(
             config.embedding_model,
             settings.embedding_dim,
             settings.embedding_batch_size,

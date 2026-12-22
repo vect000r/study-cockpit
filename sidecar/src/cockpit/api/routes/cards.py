@@ -90,7 +90,7 @@ def chunks_of(request: Request) -> ChunkSource:
     override = getattr(request.app.state, "card_chunks", None)
     if override is not None:
         return override
-    store, _, _ = request.app.state.index.open()
+    store, _ = request.app.state.index.open()
     return ChunkSource(store)
 
 

@@ -128,13 +128,12 @@ def test_vault_checks(tmp_path: Path) -> None:
 
 
 def test_models_missing_and_present(tmp_path: Path) -> None:
-    hub, docling = tmp_path / "hub", tmp_path / "docling"
-    missing = setup_checks.check_models("Qwen/Qwen3-Embedding-0.6B", hub, docling)
+    hub = tmp_path / "hub"
+    missing = setup_checks.check_models("Qwen/Qwen3-Embedding-0.6B", hub)
     assert not missing.ok
     assert missing.hint == setup_checks.MODELS_HINT
     (hub / "models--Qwen--Qwen3-Embedding-0.6B" / "snapshots" / "abc").mkdir(parents=True)
-    (docling / "layout").mkdir(parents=True)
-    assert setup_checks.check_models("Qwen/Qwen3-Embedding-0.6B", hub, docling).ok
+    assert setup_checks.check_models("Qwen/Qwen3-Embedding-0.6B", hub).ok
 
 
 @pytest.mark.usefixtures("bin_dir")
@@ -146,7 +145,6 @@ def test_setup_status_route_lists_every_check(
     vault.mkdir()
     ConfigStore(data_dir).save(Config(vault_path=vault))
     monkeypatch.setenv("HF_HUB_CACHE", str(tmp_path / "hub"))
-    monkeypatch.setenv("DOCLING_ARTIFACTS_PATH", str(tmp_path / "docling"))
     app = create_app(TOKEN, PORT, Settings(data_dir=data_dir))
     with respx.mock:
         respx.post(setup_checks.ANKI_URL).mock(side_effect=httpx.ConnectError("closed"))

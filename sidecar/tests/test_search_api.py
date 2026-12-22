@@ -65,7 +65,7 @@ def test_status_reports_running_during_rebuild(
             release.wait(timeout=10)
             return super().embed_documents(texts)
 
-    monkeypatch.setattr("cockpit.api.app.QwenEmbedder", lambda _m, dim, _b, _c: SlowEmbedder(dim))
+    monkeypatch.setattr("cockpit.api.app.OnnxEmbedder", lambda _m, dim, _b, _c: SlowEmbedder(dim))
     vault = make_vault(tmp_path)
     api = TestClient(
         create_app(TOKEN, PORT, Settings(data_dir=tmp_path / "data")),

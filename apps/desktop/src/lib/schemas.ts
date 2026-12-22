@@ -58,7 +58,10 @@ export type CalendarItem = z.infer<typeof calendarItemSchema>;
 export type CalendarDeadline = z.infer<typeof calendarDeadlineSchema>;
 export const deadlinesSchema = z.array(calendarDeadlineSchema);
 
-export const testResultSchema = z.object({ ok: z.boolean(), code: z.string().nullable() });
+export const testResultSchema = z.object({
+  ok: z.boolean(),
+  code: z.string().nullable(),
+});
 
 export const setupItemSchema = z.object({
   id: z.string(),
@@ -98,7 +101,21 @@ export const sourcesSchema = z.array(sourceSchema);
 export type Job = z.infer<typeof jobSchema>;
 export type Source = z.infer<typeof sourceSchema>;
 
-export const IMPORT_EXTENSIONS = ["pdf", "docx", "pptx", "html", "htm", "md"];
+export const IMPORT_EXTENSIONS = [
+  "pdf",
+  "docx",
+  "pptx",
+  "html",
+  "htm",
+  "md",
+  "png",
+  "jpg",
+  "jpeg",
+  "webp",
+  "bmp",
+  "tif",
+  "tiff",
+];
 
 export const syncReportSchema = z.object({
   added: z.number(),
@@ -110,7 +127,10 @@ export const syncReportSchema = z.object({
   synced_at: z.string().nullable(),
 });
 
-export const exportResultSchema = z.object({ path: z.string(), notes: z.number() });
+export const exportResultSchema = z.object({
+  path: z.string(),
+  notes: z.number(),
+});
 
 export type ModeState = z.infer<typeof modeStateSchema>;
 
@@ -118,19 +138,30 @@ export const citationSchema = z.object({
   chunk_id: z.string(),
   title: z.string().default(""),
   quote: z.string(),
-  locations: z.array(z.object({ page: z.number().nullable(), bboxes: z.array(z.array(z.number())) })),
+  locations: z.array(
+    z.object({
+      page: z.number().nullable(),
+      bboxes: z.array(z.array(z.number())),
+    }),
+  ),
 });
 
 export const answerResultSchema = z.object({
   status: z.enum(["answered", "refused"]),
-  segments: z.array(z.object({ text: z.string(), citations: z.array(citationSchema) })),
+  segments: z.array(
+    z.object({ text: z.string(), citations: z.array(citationSchema) }),
+  ),
   dropped: z.array(z.object({ text: z.string(), reason: z.string() })),
 });
 
 export const chatEventSchema = z.discriminatedUnion("event", [
   z.object({
     event: z.literal("progress"),
-    data: z.object({ kind: z.string(), chat_id: z.string().optional(), name: z.string().optional() }),
+    data: z.object({
+      kind: z.string(),
+      chat_id: z.string().optional(),
+      name: z.string().optional(),
+    }),
   }),
   z.object({
     event: z.literal("answer"),
@@ -174,7 +205,12 @@ export const cardRecordSchema = z.object({
   front: z.string(),
   back: z.string(),
   source: z
-    .object({ slug: z.string(), title: z.string(), page: z.number(), quote: z.string() })
+    .object({
+      slug: z.string(),
+      title: z.string(),
+      page: z.number(),
+      quote: z.string(),
+    })
     .nullable(),
 });
 
@@ -238,9 +274,15 @@ const partError = z.string().nullable();
 export const overviewSchema = z.object({
   course: z.string(),
   title: z.string(),
-  sources: z.object({ count: z.number(), recent: z.array(sourceSchema), error: partError }),
+  sources: z.object({
+    count: z.number(),
+    recent: z.array(sourceSchema),
+    error: partError,
+  }),
   chats: z.object({
-    recent: z.array(z.object({ title: z.string(), date: z.string(), path: z.string() })),
+    recent: z.array(
+      z.object({ title: z.string(), date: z.string(), path: z.string() }),
+    ),
     error: partError,
   }),
   cards: z.object({
@@ -249,7 +291,10 @@ export const overviewSchema = z.object({
     synced_at: z.string().nullable(),
     error: partError,
   }),
-  deadlines: z.object({ next: z.array(calendarDeadlineSchema), error: partError }),
+  deadlines: z.object({
+    next: z.array(calendarDeadlineSchema),
+    error: partError,
+  }),
   repos: z.object({ entries: z.array(repoEntrySchema), error: partError }),
 });
 

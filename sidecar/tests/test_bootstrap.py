@@ -13,7 +13,6 @@ SCRIPTS = "Scripts" if os.name == "nt" else "bin"
 
 def test_reports_the_mcp_command_inside_the_environment(tmp_path, monkeypatch):
     monkeypatch.setenv("HF_HOME", str(tmp_path / "hf"))
-    monkeypatch.setenv("DOCLING_ARTIFACTS_PATH", str(tmp_path / "docling"))
     scripts = tmp_path / "venv" / SCRIPTS
     scripts.mkdir(parents=True)
     (scripts / MCP_NAME).write_text("")
@@ -25,7 +24,6 @@ def test_reports_the_mcp_command_inside_the_environment(tmp_path, monkeypatch):
 
 def test_reports_missing_mcp_command_and_models(tmp_path, monkeypatch):
     monkeypatch.setenv("HF_HOME", str(tmp_path / "hf"))
-    monkeypatch.setenv("DOCLING_ARTIFACTS_PATH", str(tmp_path / "docling"))
     state = environment_state(tmp_path, "org/model")
     assert mcp_command(tmp_path) is None
     assert state.mcp_command is None
@@ -37,11 +35,7 @@ def test_reports_cached_models(tmp_path, monkeypatch):
     snapshots = tmp_path / "hf" / "hub" / "models--org--model" / "snapshots" / "rev"
     snapshots.mkdir(parents=True)
     (snapshots / "weights").write_text("x")
-    docling = tmp_path / "docling"
-    docling.mkdir()
-    (docling / "layout").write_text("x")
     monkeypatch.setenv("HF_HOME", str(tmp_path / "hf"))
-    monkeypatch.setenv("DOCLING_ARTIFACTS_PATH", str(docling))
     state = environment_state(tmp_path, "org/model")
     assert state.models_ready is True
 

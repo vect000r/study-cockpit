@@ -12,7 +12,7 @@ Study Cockpit runs on your computer. Your vault, the search index and your chats
 
 | Call | When | Who makes it |
 | --- | --- | --- |
-| Model downloads from Hugging Face (embedding model and Docling models) | the first time you import a file | the sidecar |
+| Model downloads from Hugging Face (embedding model) | the first time you import a file | the sidecar |
 | `uv` downloads Python packages | first-run setup | `uv` |
 | Questions and card generation | each time you ask | your own `claude`, which sends the retrieved passages and your question to Anthropic under your own account |
 | Google OAuth and Calendar API | only after you connect Google | the sidecar, to `accounts.google.com`, `oauth2.googleapis.com` and `www.googleapis.com` |

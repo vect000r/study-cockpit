@@ -107,13 +107,14 @@ class JobQueue:
                 log.exception("ingest failed for %s", path.name)
                 self.update(job, JobState.failed, error_code="internal")
                 continue
-            self.update(job, JobState.done, doc_id=result.doc_id)
             if self.on_done is not None:
                 try:
                     self.on_done(result)
                 except Exception:
                     log.exception("indexing failed for %s", path.name)
+                    self.update(job, JobState.failed, error_code="index_failed")
                     continue
+            self.update(job, JobState.done, doc_id=result.doc_id)
 
     def update(self, job: Job, state: JobState, **fields: str) -> None:
         with self.lock:

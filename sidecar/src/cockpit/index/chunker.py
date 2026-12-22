@@ -1,5 +1,4 @@
 import re
-from pathlib import Path
 
 from cockpit.index.models import Chunk, Span
 from cockpit.ingest.models import Block
@@ -89,35 +88,4 @@ def pack_blocks(
     if current:
         groups.append(current)
     chunks = [build_chunk(doc_id, course, body, blocks, group, paths[group[0]]) for group in groups]
-    return number(doc_id, chunks)
-
-
-def make_hybrid_chunker(model_id: str, max_tokens: int, cache_dir: Path):
-    from docling.chunking import HybridChunker
-    from docling_core.transforms.chunker.tokenizer.huggingface import HuggingFaceTokenizer
-    from transformers import AutoTokenizer
-
-    tokenizer = AutoTokenizer.from_pretrained(model_id, cache_dir=str(cache_dir))
-    return HybridChunker(tokenizer=HuggingFaceTokenizer(tokenizer=tokenizer, max_tokens=max_tokens))
-
-
-def hybrid_chunks(
-    doc_id: str, course: str, body: str, blocks: list[Block], docling_json: str, chunker
-) -> list[Chunk]:
-    from docling_core.types.doc import DoclingDocument
-
-    document = DoclingDocument.model_validate_json(docling_json)
-    by_ref = {block.self_ref: index for index, block in enumerate(blocks) if block.self_ref}
-    chunks = []
-    for raw in chunker.chunk(document):
-        indexes = sorted(
-            {by_ref[item.self_ref] for item in raw.meta.doc_items if item.self_ref in by_ref}
-        )
-        if indexes:
-            headings = list(raw.meta.headings or [])
-            chunks.append(
-                build_chunk(
-                    doc_id, course, body, blocks, indexes, headings, chunker.contextualize(raw)
-                )
-            )
     return number(doc_id, chunks)

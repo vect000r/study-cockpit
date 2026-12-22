@@ -3,7 +3,21 @@ from typing import Protocol
 
 from pydantic import BaseModel
 
-SUPPORTED_SUFFIXES = (".pdf", ".docx", ".pptx", ".html", ".htm", ".md")
+SUPPORTED_SUFFIXES = (
+    ".pdf",
+    ".docx",
+    ".pptx",
+    ".html",
+    ".htm",
+    ".md",
+    ".png",
+    ".jpg",
+    ".jpeg",
+    ".webp",
+    ".bmp",
+    ".tif",
+    ".tiff",
+)
 PDF_SUFFIX = ".pdf"
 
 
