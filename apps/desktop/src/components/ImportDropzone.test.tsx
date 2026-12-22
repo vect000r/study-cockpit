@@ -38,7 +38,7 @@ describe("ImportDropzone", () => {
     renderZone();
     await userEvent.click(screen.getByRole("checkbox", { name: /OCR/ }));
     await act(async () => {
-      dragHandler({ payload: { type: "drop", paths: ["/a/notes.PDF", "/a/photo.png", "/a/b.md"] } });
+      dragHandler({ payload: { type: "drop", paths: ["/a/notes.PDF", "/a/clip.mp4", "/a/b.md"] } });
     });
     expect(apiPost.mock.calls[0].slice(0, 2)).toEqual([
       "/ingest",
