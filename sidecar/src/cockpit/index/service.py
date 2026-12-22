@@ -1,3 +1,4 @@
+import logging
 import threading
 from collections.abc import Callable
 from pathlib import Path
@@ -14,6 +15,8 @@ from cockpit.index.store import IndexStore, index_dir
 from cockpit.index.watcher import VaultWatcher
 from cockpit.ingest.models import IngestResult
 from cockpit.settings import Settings
+
+log = logging.getLogger(__name__)
 
 
 class IndexStatus(BaseModel):
@@ -125,6 +128,10 @@ class IndexService:
             try:
                 vault, _ = self.vault()
             except LookupError:
+                self.drop_watcher()
+                return False
+            if not vault.is_dir():
+                log.warning("vault folder %s is missing; not watching notes", vault)
                 self.drop_watcher()
                 return False
             if self.watcher is not None and self.watcher.vault == vault:

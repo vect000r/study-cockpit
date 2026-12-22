@@ -160,3 +160,15 @@ def test_config_update_starts_requested_watcher(tmp_path: Path) -> None:
         assert app.state.index.watcher.vault == other
     finally:
         app.state.index.stop_watching()
+
+
+def test_missing_vault_folder_does_not_crash_watching(tmp_path: Path) -> None:
+    missing = tmp_path / "gone" / "vault"
+    settings = Settings(data_dir=tmp_path / "data")
+    service = IndexService(settings, lambda: Config(vault_path=missing), lambda _m: HashEmbedder())
+    try:
+        assert not service.start_watching() and service.watcher is None
+        make_vault(tmp_path / "gone")
+        assert service.refresh_watching() and service.watcher.vault == missing
+    finally:
+        service.stop_watching()

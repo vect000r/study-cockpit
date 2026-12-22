@@ -205,6 +205,8 @@ def convert(
     title = raw.title or path.stem
     slug = existing.stem if existing else free_slug(sources, slugify(path.stem))
     body, blocks = assemble(raw.blocks)
+    if not body.strip():
+        raise IngestError("no_text", "No text was found in the file")
     when = datetime.now(UTC).isoformat(timespec="seconds")
     markdown_path = sources / f"{slug}.md"
     source_path = sources / "_files" / f"{slug}{suffix}"

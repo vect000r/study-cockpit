@@ -1,6 +1,6 @@
 [package]
 name = "study-cockpit"
-version = "0.1.0"
+version = "0.1.3"
 description = "Local-first study cockpit"
 edition = "2021"
 license = "MIT"

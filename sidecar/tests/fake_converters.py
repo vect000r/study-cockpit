@@ -61,3 +61,11 @@ class Picky(Fake):
         if "bad" in path.name:
             raise RuntimeError(f"cannot read {path}")
         return super().convert(path, ocr)
+
+
+class Blank:
+    def __init__(self, settings: Settings) -> None:
+        self.settings = settings
+
+    def convert(self, path: Path, ocr: bool) -> RawDocument:
+        return RawDocument(pages=None, parser="fake 1.0", blocks=[], docling_json=None)

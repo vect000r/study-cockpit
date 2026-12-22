@@ -16,6 +16,8 @@ const ERROR_TEXT: Record<string, string> = {
   file_missing: "file not found",
   course_missing: "course not found",
   internal: "internal error",
+  index_failed: "saved, but could not be added to search",
+  no_text: "no text found (slides or scans made of images?)",
 };
 
 export function jobMessage(job: Job): string {

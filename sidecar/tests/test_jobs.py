@@ -52,7 +52,9 @@ def test_failing_done_hook_does_not_stop_the_worker():
     queue = JobQueue(result, on_done=hook)
     queue.submit("c", [Path("a.pdf"), Path("b.pdf")], False)
     wait_for(queue, 2)
-    assert [job.state for job in queue.jobs()] == [JobState.done, JobState.done]
+    jobs = queue.jobs()
+    assert [job.state for job in jobs] == [JobState.failed, JobState.failed]
+    assert [job.error_code for job in jobs] == ["index_failed", "index_failed"]
 
 
 def test_before_run_hook_runs_before_each_conversion():

@@ -158,3 +158,16 @@ def test_child_errors_become_ingest_errors(vault, settings, tmp_path):
             settings,
             converter="fake_converters:Crasher",
         )
+
+
+def test_file_without_text_fails_instead_of_saving_an_empty_note(vault, settings, tmp_path):
+    with pytest.raises(IngestError) as caught:
+        convert(
+            make_source(tmp_path, "slides.pptx", b"PK"),
+            "Physics",
+            vault,
+            settings,
+            converter="fake_converters:Blank",
+        )
+    assert caught.value.code == "no_text"
+    assert not list((vault / "Courses" / "Physics" / "Sources").glob("*.md"))
