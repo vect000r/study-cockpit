@@ -96,7 +96,9 @@ def create_app(
         chunker_factory
         or (lambda model: make_hybrid_chunker(model, settings.chunk_max_tokens, models_dir)),
     )
-    app.state.jobs = JobQueue(run_ingest, app.state.index.on_ingest_done)
+    app.state.jobs = JobQueue(
+        run_ingest, app.state.index.on_ingest_done, app.state.index.release_embedder
+    )
     app.state.limiter = RunLimiter(settings.chat_runs_per_hour)
 
     def vault_now() -> Path | None:

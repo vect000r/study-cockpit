@@ -1,3 +1,4 @@
+import logging
 import queue
 import threading
 import uuid
@@ -8,6 +9,8 @@ from pathlib import Path
 from pydantic import BaseModel
 
 from cockpit.ingest.models import IngestError, IngestResult
+
+log = logging.getLogger(__name__)
 
 IngestRunner = Callable[[Path, str, bool], IngestResult]
 DoneHook = Callable[[IngestResult], None]
@@ -30,9 +33,15 @@ class Job(BaseModel):
 
 
 class JobQueue:
-    def __init__(self, run: IngestRunner, on_done: DoneHook | None = None) -> None:
+    def __init__(
+        self,
+        run: IngestRunner,
+        on_done: DoneHook | None = None,
+        before_run: Callable[[], None] | None = None,
+    ) -> None:
         self.run = run
         self.on_done = on_done
+        self.before_run = before_run
         self.pending: queue.Queue[tuple[Job, Path, bool]] = queue.Queue()
         self.table: dict[str, Job] = {}
         self.subscribers: list[queue.Queue[Job]] = []
@@ -87,12 +96,15 @@ class JobQueue:
                         return
                 continue
             self.update(job, JobState.running)
+            if self.before_run is not None:
+                self.before_run()
             try:
                 result = self.run(path, job.course, ocr)
             except IngestError as error:
                 self.update(job, JobState.failed, error_code=error.code)
                 continue
             except Exception:
+                log.exception("ingest failed for %s", path.name)
                 self.update(job, JobState.failed, error_code="internal")
                 continue
             self.update(job, JobState.done, doc_id=result.doc_id)
@@ -100,6 +112,7 @@ class JobQueue:
                 try:
                     self.on_done(result)
                 except Exception:
+                    log.exception("indexing failed for %s", path.name)
                     continue
 
     def update(self, job: Job, state: JobState, **fields: str) -> None:

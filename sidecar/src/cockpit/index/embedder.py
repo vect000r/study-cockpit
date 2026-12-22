@@ -1,6 +1,11 @@
+import contextlib
+import ctypes
+import gc
 import hashlib
 import math
 import re
+import sys
+import threading
 from pathlib import Path
 from typing import Protocol
 
@@ -15,39 +20,106 @@ class Embedder(Protocol):
     def embed_query(self, text: str) -> list[float]: ...
 
 
-def pick_device() -> str:
-    import torch
+MAX_SEQ_TOKENS = 1024
+IDLE_SECONDS = 300.0
+QUERY_PROMPT = (
+    "Instruct: Given a web search query, retrieve relevant passages that answer the query\nQuery:"
+)
+ONNX_REPOS = {"Qwen/Qwen3-Embedding-0.6B": "onnx-community/Qwen3-Embedding-0.6B-ONNX"}
+ONNX_FILES = ("onnx/model_fp16.onnx", "onnx/model_fp16.onnx_data")
 
-    if torch.cuda.is_available():
-        return "cuda"
-    if torch.backends.mps.is_available():
-        return "mps"
-    return "cpu"
+
+def return_freed_memory() -> None:
+    if sys.platform.startswith("linux"):
+        with contextlib.suppress(OSError):
+            ctypes.CDLL("libc.so.6").malloc_trim(0)
+
+
+class OnnxSession:
+    def __init__(self, repo: str, cache_dir: Path) -> None:
+        import onnxruntime
+        from huggingface_hub import hf_hub_download
+        from tokenizers import Tokenizer
+
+        paths = [hf_hub_download(repo, name, cache_dir=str(cache_dir)) for name in ONNX_FILES]
+        self.tokenizer = Tokenizer.from_file(
+            hf_hub_download(repo, "tokenizer.json", cache_dir=str(cache_dir))
+        )
+        self.pad_id = self.tokenizer.token_to_id("<|endoftext|>")
+        options = onnxruntime.SessionOptions()
+        options.enable_cpu_mem_arena = False
+        self.session = onnxruntime.InferenceSession(
+            paths[0], options, providers=onnxruntime.get_available_providers()
+        )
+        self.inputs = self.session.get_inputs()
+
+    def encode(self, texts: list[str], dim: int):
+        import numpy
+
+        ids = [self.tokenizer.encode(text).ids[-MAX_SEQ_TOKENS:] for text in texts]
+        width = max(len(row) for row in ids)
+        tokens = numpy.array([[self.pad_id] * (width - len(row)) + row for row in ids])
+        mask = numpy.array([[0] * (width - len(row)) + [1] * len(row) for row in ids])
+        feed = {"input_ids": tokens, "attention_mask": mask}
+        for item in self.inputs:
+            if item.name == "position_ids":
+                feed[item.name] = numpy.maximum(mask.cumsum(1) - 1, 0)
+            elif item.name.startswith("past_key_values"):
+                heads, size = item.shape[1], item.shape[3]
+                feed[item.name] = numpy.zeros((len(texts), heads, 0, size), dtype=numpy.float16)
+        hidden = self.session.run(["last_hidden_state"], feed)[0][:, -1, :dim]
+        hidden = hidden.astype(numpy.float32)
+        return hidden / numpy.linalg.norm(hidden, axis=1, keepdims=True)
 
 
 class QwenEmbedder:
-    def __init__(self, model_id: str, dim: int, batch_size: int, cache_dir: Path) -> None:
-        from sentence_transformers import SentenceTransformer
-
+    def __init__(
+        self,
+        model_id: str,
+        dim: int,
+        batch_size: int,
+        cache_dir: Path,
+        idle_seconds: float = IDLE_SECONDS,
+    ) -> None:
+        if model_id not in ONNX_REPOS:
+            raise ValueError(f"No ONNX build known for {model_id}")
+        self.repo = ONNX_REPOS[model_id]
         self.dim = dim
         self.batch_size = batch_size
-        self.model = SentenceTransformer(
-            model_id, truncate_dim=dim, device=pick_device(), cache_folder=str(cache_dir)
-        )
+        self.cache_dir = cache_dir
+        self.idle_seconds = idle_seconds
+        self.lock = threading.Lock()
+        self.session: OnnxSession | None = None
+        self.timer: threading.Timer | None = None
+
+    def run(self, texts: list[str]) -> list[list[float]]:
+        with self.lock:
+            if self.timer is not None:
+                self.timer.cancel()
+            if self.session is None:
+                self.session = OnnxSession(self.repo, self.cache_dir)
+            vectors = []
+            for start in range(0, len(texts), self.batch_size):
+                batch = texts[start : start + self.batch_size]
+                vectors.extend(self.session.encode(batch, self.dim).tolist())
+            self.timer = threading.Timer(self.idle_seconds, self.release)
+            self.timer.daemon = True
+            self.timer.start()
+            return vectors
+
+    def release(self) -> None:
+        with self.lock:
+            if self.timer is not None:
+                self.timer.cancel()
+            self.session = None
+        gc.collect()
+        return_freed_memory()
 
     def embed_documents(self, texts: list[str]) -> list[list[float]]:
-        prompt = "document" if "document" in self.model.prompts else None
-        vectors = self.model.encode(
-            texts,
-            prompt_name=prompt,
-            batch_size=self.batch_size,
-            normalize_embeddings=True,
-        )
-        return vectors.tolist()
+        return self.run(texts) if texts else []
 
     def embed_query(self, text: str) -> list[float]:
-        vector = self.model.encode(text, prompt_name="query", normalize_embeddings=True)
-        return vector.tolist()
+        return self.run([QUERY_PROMPT + text])[0]
 
 
 class HashEmbedder:

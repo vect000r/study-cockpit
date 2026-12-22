@@ -116,11 +116,23 @@ fn builds_the_release_command_from_the_venv_python() {
     let windows = release_command(data, true);
     assert!(windows.program.ends_with("python.exe"));
     let keys: Vec<&str> = linux.env.iter().map(|(key, _)| key.as_str()).collect();
-    assert_eq!(keys, vec!["HF_HOME", "DOCLING_ARTIFACTS_PATH"]);
+    assert_eq!(keys, vec!["HF_HOME"]);
     assert!(linux
         .env
         .iter()
         .all(|(_, value)| value.starts_with("/home/zażółć/data")));
+}
+
+#[test]
+fn sets_docling_artifacts_only_when_prefetched() {
+    let models = scratch("docling-models");
+    assert_eq!(release_env(&models).len(), 1);
+    fs::create_dir_all(models.join("docling")).expect("docling dir");
+    let keys: Vec<String> = release_env(&models)
+        .into_iter()
+        .map(|(key, _)| key)
+        .collect();
+    assert_eq!(keys, vec!["HF_HOME", "DOCLING_ARTIFACTS_PATH"]);
 }
 
 #[test]

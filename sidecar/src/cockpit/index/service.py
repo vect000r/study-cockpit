@@ -69,6 +69,12 @@ class IndexService:
                 self.opened = (key, store, embedder, chunker)
             return self.opened[1:]
 
+    def release_embedder(self) -> None:
+        opened = self.opened
+        release = getattr(opened[2], "release", None) if opened else None
+        if release is not None:
+            release()
+
     def on_ingest_done(self, result: IngestResult) -> None:
         vault, _ = self.vault()
         store, embedder, chunker = self.open()
@@ -164,14 +170,26 @@ class IndexService:
         return True
 
     def status(self) -> IndexStatus:
+        if self.opened is None:
+            _, config = self.vault()
+            return IndexStatus(
+                state="loading",
+                model=config.embedding_model,
+                dim=0,
+                documents=0,
+                chunks=0,
+                stale=False,
+                done=0,
+                total=0,
+            )
         store, _, _ = self.open()
         documents, chunks = store.table("documents"), store.table("chunks")
         return IndexStatus(
             state=self.state,
             model=store.meta.model,
             dim=store.meta.dim,
-            documents=documents.count_rows(),
-            chunks=chunks.count_rows(),
+            documents=documents.count_rows() if documents is not None else 0,
+            chunks=chunks.count_rows() if chunks is not None else 0,
             stale=store.stale,
             done=self.done,
             total=self.total,
