@@ -35,14 +35,14 @@ describe("SidecarStatus", () => {
   it("shows starting while the sidecar boots", async () => {
     getSidecarInfo.mockResolvedValue({ state: "starting" });
     renderStatus();
-    expect(await screen.findByText("sidecar starting")).toBeInTheDocument();
+    expect(await screen.findByText("starting")).toBeInTheDocument();
   });
 
   it("shows ok when health answers", async () => {
     getSidecarInfo.mockResolvedValue({ state: "ready", port: 1, token: "t" });
     apiGet.mockResolvedValue({ status: "ok", version: "1" });
     renderStatus();
-    expect(await screen.findByText("sidecar ok")).toBeInTheDocument();
+    expect(await screen.findByText("ready")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Restart" })).not.toBeInTheDocument();
   });
 
@@ -50,7 +50,7 @@ describe("SidecarStatus", () => {
     getSidecarInfo.mockResolvedValue({ state: "ready", port: 1, token: "t" });
     apiGet.mockRejectedValue(new Error("down"));
     renderStatus();
-    expect(await screen.findByText("sidecar failed")).toBeInTheDocument();
+    expect(await screen.findByText("offline")).toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "Restart" }));
     expect(restartSidecar).toHaveBeenCalledTimes(1);
   });

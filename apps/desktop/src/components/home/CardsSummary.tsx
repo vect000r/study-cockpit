@@ -4,12 +4,13 @@ import CoursePanel from "./CoursePanel";
 export default function CardsSummary({ part }: { part: Overview["cards"] }) {
   const empty = part.total === 0 ? <p className="empty">No cards yet.</p> : null;
   return (
-    <CoursePanel title="Cards" to="/cards" error={part.error} empty={empty}>
-      <p>{part.total} cards</p>
-      <ul>
+    <CoursePanel title="Cards" to="/cards" link="Open cards" className="span-4" error={part.error} empty={empty}>
+      <p className="big-number">{part.total} cards</p>
+      <ul className="deck-list">
         {Object.entries(part.decks).map(([deck, count]) => (
           <li key={deck}>
-            {deck}: {count}
+            <span>{deck}</span>
+            <b className="mono">{count}</b>
           </li>
         ))}
       </ul>

@@ -117,7 +117,7 @@ export default function Chat() {
   return (
     <div className="chat-split">
       <section className="chat">
-        <h1>Chat</h1>
+        <h1>Ask</h1>
         <ScopeToggle everything={everything} course={course} onChange={setChosen} />
         {turns.length === 0 && <p className="empty">Ask questions about your sources here.</p>}
         <MessageList

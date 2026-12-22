@@ -2,10 +2,9 @@ import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { Outlet } from "react-router-dom";
 
-import CoursePicker from "./components/CoursePicker";
 import FirstRun from "./components/FirstRun";
-import Sidebar from "./components/Sidebar";
-import SidecarStatus from "./components/SidecarStatus";
+import ImportTray from "./components/ImportTray";
+import TopBar from "./components/TopBar";
 import { CourseProvider } from "./lib/course";
 import { getSidecarInfo, type SidecarInfo } from "./lib/sidecar";
 
@@ -43,16 +42,11 @@ export default function App() {
   return (
     <CourseProvider>
       <div className="shell">
-        <Sidebar />
-        <div className="main">
-          <header className="header">
-            <SidecarStatus />
-            <CoursePicker />
-          </header>
-          <main className="content" id="content" tabIndex={-1}>
-            <Outlet />
-          </main>
-        </div>
+        <TopBar />
+        <main className="content" id="content" tabIndex={-1}>
+          <Outlet />
+        </main>
+        <ImportTray />
       </div>
     </CourseProvider>
   );

@@ -29,7 +29,7 @@ describe("App first run", () => {
     ).toBeInTheDocument();
     expect(screen.getByText("install-uv")).toBeInTheDocument();
     expect(
-      screen.queryByRole("link", { name: "Chat" }),
+      screen.queryByRole("link", { name: "Ask" }),
     ).not.toBeInTheDocument();
   });
 
@@ -61,7 +61,7 @@ describe("App first run", () => {
       "uv sync exited with 1",
     );
     expect(
-      screen.queryByRole("link", { name: "Chat" }),
+      screen.queryByRole("link", { name: "Ask" }),
     ).not.toBeInTheDocument();
   });
 });

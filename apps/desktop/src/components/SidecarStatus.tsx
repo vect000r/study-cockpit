@@ -10,6 +10,13 @@ type Status = "starting" | "setup" | "ok" | "failed";
 
 const POLL_MS = 2000;
 
+const LABELS: Record<Status, string> = {
+  starting: "starting",
+  setup: "setting up",
+  ok: "ready",
+  failed: "offline",
+};
+
 async function readStatus(): Promise<Status> {
   const info = await getSidecarInfo();
   if (info.state !== "ready") {
@@ -39,7 +46,8 @@ export default function SidecarStatus() {
 
   return (
     <div className="sidecar-status" role="status">
-      <span className={`pill pill-${current}`}>sidecar {current}</span>
+      <i className={`dot dot-${current}`} aria-hidden="true" />
+      <span>{LABELS[current]}</span>
       {current === "failed" && (
         <button type="button" onClick={() => restart.mutate()} disabled={restart.isPending}>
           Restart

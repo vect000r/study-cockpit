@@ -48,16 +48,26 @@ export default function ImportDropzone({ course }: { course: string }) {
   }
 
   return (
-    <div className={hovering ? "dropzone hovering" : "dropzone"}>
-      <p>{course ? "Drop PDF, DOCX, PPTX, HTML or Markdown files here" : "Choose a course first"}</p>
-      <button type="button" disabled={!course} onClick={pick}>
-        Choose files
-      </button>
-      <label>
-        <input type="checkbox" checked={ocr} onChange={(event) => setOcr(event.target.checked)} />
-        <span>OCR (for scanned PDFs, slower)</span>
-      </label>
-      {submit.isError && <p role="alert">Could not start the import.</p>}
-    </div>
+    <>
+      {hovering && course && (
+        <div className="drop-overlay" aria-hidden="true">
+          <div>
+            Drop to add to {course}
+            <small>PDF, DOCX, PPTX, images, HTML or Markdown</small>
+          </div>
+        </div>
+      )}
+      <div className={hovering ? "dropzone hovering" : "dropzone"}>
+        <p>{course ? "Drop files anywhere, or" : "Choose a course first"}</p>
+        <button type="button" className="primary" disabled={!course} onClick={pick}>
+          Choose files
+        </button>
+        <label className="check">
+          <input type="checkbox" checked={ocr} onChange={(event) => setOcr(event.target.checked)} />
+          <span>OCR (for scanned PDFs, slower)</span>
+        </label>
+        {submit.isError && <p role="alert">Could not start the import.</p>}
+      </div>
+    </>
   );
 }

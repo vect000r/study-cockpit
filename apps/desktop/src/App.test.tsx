@@ -22,12 +22,13 @@ function renderApp(initialPath = "/") {
 }
 
 describe("App shell", () => {
-  it("renders six sidebar links", () => {
+  it("renders seven navigation links", () => {
     renderApp();
     const links = screen.getAllByRole("link");
     expect(links.map((link) => link.textContent)).toEqual([
-      "Home",
-      "Chat",
+      "Today",
+      "Sources",
+      "Ask",
       "Cards",
       "Deadlines",
       "Repos",
@@ -35,13 +36,13 @@ describe("App shell", () => {
     ]);
   });
 
-  it("shows the Home page first and marks it current", () => {
+  it("shows the Today page first and marks it current", () => {
     renderApp();
-    expect(screen.getByRole("heading", { level: 1, name: "Home" })).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Home" })).toHaveAttribute("aria-current", "page");
+    expect(screen.getByRole("heading", { level: 1, name: "Today" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Today" })).toHaveAttribute("aria-current", "page");
   });
 
-  it.each(["Chat", "Cards", "Deadlines", "Repos", "Settings"])(
+  it.each(["Sources", "Ask", "Cards", "Deadlines", "Repos", "Settings"])(
     "navigates to %s when its link is clicked",
     async (label) => {
       const user = userEvent.setup();
@@ -56,14 +57,17 @@ describe("App shell", () => {
     const user = userEvent.setup();
     renderApp();
     await user.tab();
-    expect(screen.getByRole("link", { name: "Home" })).toHaveFocus();
+    expect(screen.getByRole("button", { name: "New course" })).toHaveFocus();
+    await user.tab();
+    expect(screen.getByRole("link", { name: "Today" })).toHaveFocus();
     await user.tab();
     await user.keyboard("{Enter}");
-    expect(screen.getByRole("heading", { level: 1, name: "Chat" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 1, name: "Sources" })).toBeInTheDocument();
   });
 
-  it("shows a course picker placeholder in the header", () => {
+  it("shows a course placeholder and a new course button in the top bar", () => {
     renderApp();
-    expect(screen.getByRole("combobox", { name: "Course" })).toBeDisabled();
+    expect(screen.getByText("No courses yet")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "New course" })).toBeInTheDocument();
   });
 });

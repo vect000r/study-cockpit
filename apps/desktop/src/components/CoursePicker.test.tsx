@@ -36,15 +36,16 @@ describe("CoursePicker", () => {
   it("lists the courses from the sidecar", async () => {
     apiGet.mockResolvedValue([algebra]);
     renderPicker();
-    expect(await screen.findByRole("option", { name: "Algebra" })).toBeInTheDocument();
-    expect(screen.getByRole("combobox", { name: "Course" })).toBeEnabled();
+    expect(await screen.findByRole("radio", { name: "Algebra" })).toBeInTheDocument();
+    expect(screen.getByRole("radiogroup", { name: "Course" })).toBeInTheDocument();
+    expect(screen.getByRole("radio", { name: "Algebra" })).toHaveAttribute("aria-checked", "true");
   });
 
-  it("is disabled while no courses can be loaded", async () => {
+  it("shows a placeholder while no courses can be loaded", async () => {
     apiGet.mockRejectedValue(new Error("no vault"));
     renderPicker();
-    expect(await screen.findByRole("option", { name: "No course selected" })).toBeInTheDocument();
-    expect(screen.getByRole("combobox", { name: "Course" })).toBeDisabled();
+    expect(await screen.findByText("No courses yet")).toBeInTheDocument();
+    expect(screen.queryByRole("radiogroup")).not.toBeInTheDocument();
   });
 
   it("creates a course from the dialog and selects it", async () => {
@@ -52,13 +53,12 @@ describe("CoursePicker", () => {
     apiGet.mockResolvedValueOnce([algebra]).mockResolvedValue([algebra, created]);
     apiPost.mockResolvedValue(created);
     renderPicker();
-    await screen.findByRole("option", { name: "Algebra" });
+    await screen.findByRole("radio", { name: "Algebra" });
     await userEvent.click(screen.getByRole("button", { name: "New course" }));
     await userEvent.type(screen.getByRole("textbox", { name: "Course name" }), "Physics");
     await userEvent.click(screen.getByRole("button", { name: "Create" }));
     expect(apiPost.mock.calls[0].slice(0, 2)).toEqual(["/courses", { name: "Physics" }]);
-    expect(await screen.findByRole("option", { name: "Physics" })).toBeInTheDocument();
-    expect(screen.getByRole("combobox", { name: "Course" })).toHaveValue("physics");
+    expect(await screen.findByRole("radio", { name: "Physics" })).toHaveAttribute("aria-checked", "true");
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   });
 });

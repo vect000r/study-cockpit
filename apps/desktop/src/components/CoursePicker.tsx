@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 
 import { api } from "../lib/api";
 import { useCourse } from "../lib/course";
@@ -24,7 +24,13 @@ export default function CoursePicker() {
       setCreating(false);
     },
   });
-  const list = courses.data ?? [];
+  const list = courses.data;
+
+  useEffect(() => {
+    if (list && list.length > 0 && !list.some((course) => course.name === selected)) {
+      setSelected(list[0].name);
+    }
+  }, [list, selected, setSelected]);
 
   function submit(event: FormEvent) {
     event.preventDefault();
@@ -35,39 +41,47 @@ export default function CoursePicker() {
 
   return (
     <div className="course-picker">
-      <label>
-        <span>Course</span>
-        <select
-          value={selected}
-          disabled={list.length === 0}
-          onChange={(event) => setSelected(event.target.value)}
-        >
-          <option value="">{list.length === 0 ? "No course selected" : "Choose a course"}</option>
+      {list && list.length > 0 ? (
+        <div className="seg" role="radiogroup" aria-label="Course">
           {list.map((course) => (
-            <option key={course.name} value={course.name}>
+            <button
+              key={course.name}
+              type="button"
+              role="radio"
+              aria-checked={course.name === selected}
+              className={course.name === selected ? "on" : undefined}
+              onClick={() => setSelected(course.name)}
+            >
               {course.title}
-            </option>
+            </button>
           ))}
-        </select>
-      </label>
-      <button type="button" onClick={() => setCreating(true)}>
-        New course
+        </div>
+      ) : (
+        <span className="hint">No courses yet</span>
+      )}
+      <button type="button" className="icon-button" aria-label="New course" title="New course" onClick={() => setCreating(true)}>
+        +
       </button>
       {creating && (
-        <div role="dialog" aria-modal="true" aria-label="New course" className="dialog">
-          <form onSubmit={submit}>
-            <label>
-              <span>Course name</span>
-              <input value={name} onChange={(event) => setName(event.target.value)} autoFocus />
-            </label>
-            {create.isError && <p role="alert">Could not create the course.</p>}
-            <button type="submit" disabled={create.isPending}>
-              Create
-            </button>
-            <button type="button" onClick={() => setCreating(false)}>
-              Cancel
-            </button>
-          </form>
+        <div className="backdrop">
+          <div role="dialog" aria-modal="true" aria-label="New course" className="dialog">
+            <form onSubmit={submit}>
+              <h2>New course</h2>
+              <label className="field">
+                <span>Course name</span>
+                <input value={name} onChange={(event) => setName(event.target.value)} autoFocus />
+              </label>
+              {create.isError && <p role="alert">Could not create the course.</p>}
+              <div className="actions">
+                <button type="submit" className="primary" disabled={create.isPending}>
+                  Create
+                </button>
+                <button type="button" onClick={() => setCreating(false)}>
+                  Cancel
+                </button>
+              </div>
+            </form>
+          </div>
         </div>
       )}
     </div>
