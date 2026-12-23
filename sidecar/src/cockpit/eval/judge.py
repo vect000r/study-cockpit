@@ -5,7 +5,8 @@ from pydantic import BaseModel
 
 from cockpit.eval.answers import ItemRun
 from cockpit.eval.models import GoldenItem
-from cockpit.eval.relevance import mean, verified_text
+from cockpit.eval.relevance import verified_text
+from cockpit.eval.scoring import mean
 from cockpit.llm.backend import ChatBackend, ErrorEvent, Final
 
 LOW, HIGH = 1, 5

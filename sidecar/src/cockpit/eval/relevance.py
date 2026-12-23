@@ -5,6 +5,7 @@ from pydantic import BaseModel
 from cockpit.citations.models import AnswerResult
 from cockpit.eval.answers import ItemRun
 from cockpit.eval.models import GoldenItem
+from cockpit.eval.scoring import mean
 from cockpit.index.embedder import Embedder
 
 LABEL = "similarity proxy: cosine between embeddings, not a judgement of correctness"
@@ -45,11 +46,6 @@ def score_relevance(item: GoldenItem, run: ItemRun, embedder: Embedder) -> ItemR
     score.question_similarity = cosine(embedder.embed_query(item.question), vector[0])
     score.reference_similarity = cosine(vector[0], vector[1])
     return score
-
-
-def mean(values: list[float | None]) -> float | None:
-    present = [value for value in values if value is not None]
-    return sum(present) / len(present) if present else None
 
 
 def summarise(scores: list[ItemRelevance]) -> RelevanceSummary:
