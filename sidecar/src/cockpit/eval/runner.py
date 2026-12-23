@@ -16,7 +16,7 @@ from cockpit.eval.models import GoldenSet
 from cockpit.eval.retrieval import DEFAULT_KS, RetrievalResult, evaluate_retrieval
 from cockpit.index.embedder import DEFAULT_MODEL
 from cockpit.llm.backend import ChatBackend
-from cockpit.llm.claude_cli import ClaudeCliBackend
+from cockpit.llm.claude_cli import ClaudeCliBackend, RunLimiter
 from cockpit.settings import Settings
 
 SCHEMA_VERSION = 1
@@ -78,8 +78,8 @@ def mock_maker(options: EvalOptions) -> BackendMaker:
     )
 
 
-def judge_backend(session: EvalSession) -> ChatBackend:
-    return ClaudeCliBackend(Settings(), lambda: session.vault)
+def judge_backend(session: EvalSession, limiter: RunLimiter) -> ChatBackend:
+    return ClaudeCliBackend(Settings(), lambda: session.vault, limiter)
 
 
 async def run_eval(options: EvalOptions) -> EvalResults:
@@ -89,7 +89,8 @@ async def run_eval(options: EvalOptions) -> EvalResults:
     store = index_fixture.build(vault, embedder, model=options.model)
     retrieval = evaluate_retrieval(golden, store, embedder, options.ks, name=options.embedder)
     real = options.backend == "claude"
-    maker = claude_backend_maker(Settings()) if real else mock_maker(options)
+    limiter = RunLimiter(Settings().chat_runs_per_hour)
+    maker = claude_backend_maker(Settings(), limiter) if real else mock_maker(options)
     with tempfile.TemporaryDirectory(prefix="cockpit-eval-run-") as workdir:
         session = EvalSession(
             vault,
@@ -99,7 +100,7 @@ async def run_eval(options: EvalOptions) -> EvalResults:
             model=options.model if real else "eval",
             models_from=Settings().data_dir / "models" if real else None,
         )
-        judge = judge_backend(session) if options.judge else None
+        judge = judge_backend(session, limiter) if options.judge else None
         with session.activate():
             answers = await evaluate_answers(session, golden.items, options.limit, judge)
     meta = RunMeta(

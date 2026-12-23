@@ -14,9 +14,14 @@ def results():
     return runner.run_eval_sync(EvalOptions(golden=GOLDEN))
 
 
+def failures(results) -> list[tuple[str, str | None]]:
+    return [(run.item_id, run.error) for run in results.answers.runs if run.error]
+
+
 def test_default_run_covers_retrieval_and_answers(results) -> None:
     assert results.retrieval.overall.count > 0
     assert results.answers.aggregate.items == len(results.answers.runs) > 0
+    assert failures(results) == []
     assert results.answers.aggregate.errors == 0
 
 
@@ -39,6 +44,7 @@ def test_planted_faults_show_in_the_aggregates(results) -> None:
 
 def test_limit_caps_the_answer_run() -> None:
     limited = runner.run_eval_sync(EvalOptions(golden=GOLDEN, limit=3))
+    assert failures(limited) == []
     assert len(limited.answers.runs) == 3
     assert limited.meta.limit == 3
 
@@ -52,6 +58,7 @@ def test_results_round_trip_through_json(results, tmp_path: Path) -> None:
 
 def test_two_runs_agree_apart_from_the_date(results) -> None:
     again = runner.run_eval_sync(EvalOptions(golden=GOLDEN))
+    assert failures(again) == []
     first = results.model_dump()
     second = again.model_dump()
     first["meta"].pop("date")
