@@ -27,10 +27,11 @@ Zbyt mały kwant sprawia, że system traci czas głównie na przełączanie kont
 
 \pagebreak
 
-## Pamięć wirtualna
-
-Pamięć wirtualna daje każdemu procesowi wrażenie własnej, dużej przestrzeni adresowej. System dzieli pamięć na strony o stałym rozmiarze, zwykle 4 KB. Tablica stron przekłada adresy wirtualne na fizyczne.
-
-Gdy proces sięga po stronę, której nie ma w pamięci operacyjnej, następuje błąd strony. System wczytuje brakującą stronę z dysku i, jeśli pamięć jest pełna, usuwa inną stronę. Algorytm LRU usuwa stronę, której nie używano najdłużej.
-
-Gdy procesy nieustannie wymieniają strony między pamięcią a dyskiem, system poświęca niemal cały czas na obsługę błędów stron. To zjawisko nazywa się szamotaniem.
+!scan
+Pamięć wirtualna daje każdemu procesowi własną przestrzeń adresową.
+System dzieli pamięć na strony o stałym rozmiarze, zwykle 4 KB.
+Tablica stron przekłada adresy wirtualne na fizyczne.
+Gdy brakuje strony w pamięci, następuje błąd strony.
+System wczytuje wtedy stronę z dysku.
+Algorytm LRU usuwa stronę, której nie używano najdłużej.
+Gdy procesy ciągle wymieniają strony z dyskiem, następuje szamotanie.

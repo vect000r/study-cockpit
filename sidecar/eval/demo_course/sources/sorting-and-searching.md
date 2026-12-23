@@ -8,13 +8,9 @@ Binary search needs random access and a sorted array. On an unsorted array, or o
 
 \pagebreak
 
-!scan
-Merge sort splits the array into two halves.
-It sorts each half by recursion.
-Then it merges the two sorted halves.
-Merge sort always needs O(n log n) time.
-It needs O(n) extra memory for merging.
-Merge sort is stable: equal keys keep their order.
+## Merge sort
+
+Merge sort splits the array into two halves. It sorts each half by recursion. Then it merges the two sorted halves. Merge sort always needs O(n log n) time. It needs O(n) extra memory for merging. Merge sort is stable: equal keys keep their order.
 
 \pagebreak
 

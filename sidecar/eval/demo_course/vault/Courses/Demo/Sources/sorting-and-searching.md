@@ -1,5 +1,5 @@
 ---
-doc_id: f419b403d2db76bbd6fb20ec9e0382f44e7c45ffa608d2b8548b047798d3a00a
+doc_id: 488aac15236b18ff4cf4631e145c06b67a23f22f7f0d84cdf6d21d0abf8b393d
 title: "sorting-and-searching"
 source_file: "sorting-and-searching.pdf"
 pages: 3
@@ -14,6 +14,8 @@ Binary search
 Binary search finds a value in a sorted array. It compares the target with the middle element and discards the half that cannot contain the target. Each step halves the remaining range, so the running time is O(log n). For one million sorted items, about 20 comparisons are enough.
 
 Binary search needs random access and a sorted array. On an unsorted array, or on a linked list, the algorithm loses its advantage, and linear search with O(n) time is the usual choice.
+
+### Merge sort
 
 Merge sort splits the array into two halves. It sorts each half by recursion. Then it merges the two sorted halves. Merge sort always needs O(n log n) time. It needs O(n) extra memory for merging. Merge sort is stable: equal keys keep their order.
 
