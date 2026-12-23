@@ -24,3 +24,4 @@ apps/desktop/src-tauri/gen/schemas/
 .idea/
 .vscode/
 !sidecar/eval/demo_course/vault/.cockpit/
+eval-results/

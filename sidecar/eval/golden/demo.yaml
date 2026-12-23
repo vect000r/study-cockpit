@@ -2,6 +2,7 @@ course: Demo
 vault: ../demo_course/vault
 thresholds:
   keyword_hit_at_5: 0.8
+  baseline_tolerance: 0.02
 items:
   - id: g01
     question: "What is Bayes' theorem used for?"

@@ -3,6 +3,7 @@ import secrets
 import socket
 import sys
 import threading
+from pathlib import Path
 from typing import Annotated
 
 import typer
@@ -10,6 +11,9 @@ import uvicorn
 
 from cockpit.api.app import create_app
 from cockpit.bootstrap import environment_state
+from cockpit.eval import cli as eval_cli
+from cockpit.eval.runner import EvalOptions
+from cockpit.index.embedder import DEFAULT_MODEL
 from cockpit.settings import Settings
 
 app = typer.Typer(add_completion=False, no_args_is_help=True)
@@ -63,3 +67,35 @@ def serve(port: Annotated[int, typer.Option(min=0, max=65535)] = 0) -> None:
         server.run(sockets=[sock])
     finally:
         application.state.index.stop_watching()
+
+
+@app.command("eval")
+def evaluate(
+    golden: Annotated[Path, typer.Option()] = eval_cli.DEFAULT_GOLDEN,
+    vault: Annotated[Path | None, typer.Option()] = None,
+    embedder: Annotated[str, typer.Option()] = "hash",
+    model: Annotated[str, typer.Option()] = DEFAULT_MODEL,
+    backend: Annotated[str, typer.Option()] = "mock",
+    judge: Annotated[bool, typer.Option("--judge")] = False,
+    k: Annotated[str, typer.Option("--k")] = "1,3,5,8",
+    limit: Annotated[int | None, typer.Option()] = None,
+    out: Annotated[Path | None, typer.Option()] = None,
+    baseline: Annotated[Path | None, typer.Option()] = None,
+    update_baseline: Annotated[bool, typer.Option("--update-baseline")] = False,
+    yes: Annotated[bool, typer.Option("--yes")] = False,
+) -> None:
+    try:
+        ks = eval_cli.parse_ks(k)
+    except ValueError as error:
+        raise typer.BadParameter(str(error)) from None
+    options = EvalOptions(
+        golden=golden,
+        vault=vault,
+        embedder=embedder,
+        model=model,
+        backend=backend,
+        judge=judge,
+        ks=ks,
+        limit=limit,
+    )
+    raise typer.Exit(eval_cli.execute(options, out, baseline, update_baseline, yes, typer.echo))
