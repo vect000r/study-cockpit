@@ -94,7 +94,7 @@ async def run_eval(options: EvalOptions) -> EvalResults:
     with tempfile.TemporaryDirectory(prefix="cockpit-eval-run-") as workdir:
         session = EvalSession(
             vault,
-            Path(workdir),
+            Path(workdir).resolve(),
             embedder,
             maker,
             model=options.model if real else "eval",
