@@ -53,4 +53,5 @@ packages = ["src/cockpit"]
 testpaths = ["tests"]
 markers = [
     "slow: slow tests that may download models",
+    "eval: end to end RAG evaluation against the committed baseline",
 ]
