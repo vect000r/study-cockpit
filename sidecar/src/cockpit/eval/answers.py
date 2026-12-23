@@ -1,5 +1,5 @@
 import shutil
-from collections.abc import Callable
+from collections.abc import AsyncIterator, Callable
 from pathlib import Path
 
 from pydantic import BaseModel
@@ -16,9 +16,9 @@ from cockpit.index.indexer import Indexer
 from cockpit.index.search import Hit, search
 from cockpit.index.service import IndexService
 from cockpit.index.sources import source_items
-from cockpit.llm.backend import ChatBackend
+from cockpit.llm.backend import ChatBackend, ChatEvent, Final
 from cockpit.settings import Settings
-from cockpit.vault.courses import list_courses
+from cockpit.vault.courses import list_courses, read_front_matter
 
 BackendMaker = Callable[[GoldenItem, "EvalSession"], ChatBackend]
 EVAL_MODEL = "eval"
@@ -26,9 +26,27 @@ EVAL_MODEL = "eval"
 
 class ItemRun(BaseModel):
     item_id: str
+    draft: str | None = None
     result: AnswerResult | None = None
     error: str | None = None
     tools: list[str] = []
+
+
+class RecordingBackend:
+    def __init__(self, inner: ChatBackend) -> None:
+        self.inner = inner
+        self.draft: str | None = None
+
+    def cancel(self) -> None:
+        self.inner.cancel()
+
+    async def start(
+        self, prompt: str, scope: list[str] | None, session_id: str | None
+    ) -> AsyncIterator[ChatEvent]:
+        async for event in self.inner.start(prompt, scope, session_id):
+            if isinstance(event, Final):
+                self.draft = event.text
+            yield event
 
 
 class EvalSession:
@@ -48,6 +66,7 @@ class EvalSession:
         self.embedder = embedder
         self.make_backend = make_backend
         self.current: GoldenItem | None = None
+        self.recorder: RecordingBackend | None = None
         self.index = IndexService(self.settings, lambda: self.config, lambda _model: embedder)
         self.chat = ChatService(self.index, self.backend, ChatStore(self.settings.data_dir))
         self.build_index()
@@ -55,12 +74,21 @@ class EvalSession:
     def backend(self) -> ChatBackend:
         if self.current is None:
             raise RuntimeError("no item is being evaluated")
-        return self.make_backend(self.current, self)
+        self.recorder = RecordingBackend(self.make_backend(self.current, self))
+        return self.recorder
 
     def build_index(self) -> None:
         store, embedder = self.index.open()
         items = source_items(self.vault, self.config.courses_dir, self.settings)
         Indexer(store, embedder).reindex_all(items)
+
+    def doc_names(self) -> dict[str, str]:
+        names = {}
+        for course in list_courses(self.vault, self.config.courses_dir):
+            sources = self.vault / self.config.courses_dir / course.name / "Sources"
+            for markdown in sorted(sources.glob("*.md")):
+                names[str(read_front_matter(markdown).get("doc_id"))] = markdown.stem
+        return names
 
     def known_courses(self) -> set[str]:
         return {course.name for course in list_courses(self.vault, self.config.courses_dir)}
@@ -90,6 +118,7 @@ class EvalSession:
         self.current = item
         run = ItemRun(item_id=item.id)
         turn = self.chat.begin(self.request_for(item))
+        recorder = self.recorder
         async for name, payload in self.chat.stream(turn):
             if name == "progress" and payload.get("kind") == "tool":
                 run.tools.append(payload["name"])
@@ -97,6 +126,7 @@ class EvalSession:
                 run.result = AnswerResult.model_validate(payload["result"])
             elif name == "error":
                 run.error = payload["code"]
+        run.draft = recorder.draft if recorder else None
         return run
 
     async def run_all(self, items: list[GoldenItem], limit: int | None = None) -> list[ItemRun]:
