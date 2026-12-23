@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useEffect, useRef } from "react";
 import { z } from "zod";
 
 import { api } from "../lib/api";
@@ -9,6 +10,13 @@ const healthSchema = z.object({ status: z.literal("ok"), version: z.string() });
 type Status = "starting" | "setup" | "ok" | "failed";
 
 const POLL_MS = 2000;
+
+const LABELS: Record<Status, string> = {
+  starting: "starting",
+  setup: "setting up",
+  ok: "ready",
+  failed: "offline",
+};
 
 async function readStatus(): Promise<Status> {
   const info = await getSidecarInfo();
@@ -36,10 +44,20 @@ export default function SidecarStatus() {
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ["sidecar-status"] }),
   });
   const current: Status = status.isError ? "failed" : (status.data ?? "starting");
+  const previous = useRef<Status>(current);
+
+  useEffect(() => {
+    if (current === "ok" && previous.current !== "ok") {
+      // Queries that ran while the sidecar was still starting failed; load them again.
+      void queryClient.invalidateQueries({ predicate: (query) => query.queryKey[0] !== "sidecar-status" });
+    }
+    previous.current = current;
+  }, [current, queryClient]);
 
   return (
     <div className="sidecar-status" role="status">
-      <span className={`pill pill-${current}`}>sidecar {current}</span>
+      <i className={`dot dot-${current}`} aria-hidden="true" />
+      <span>{LABELS[current]}</span>
       {current === "failed" && (
         <button type="button" onClick={() => restart.mutate()} disabled={restart.isPending}>
           Restart

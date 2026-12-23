@@ -14,8 +14,6 @@ vi.mock("../lib/api", async (importOriginal) => ({
 vi.mock("../lib/course", () => ({
   useCourse: () => ({ course: "Fizyka", setCourse: vi.fn() }),
 }));
-vi.mock("../components/ImportDropzone", () => ({ default: () => <div>dropzone</div> }));
-vi.mock("../components/JobList", () => ({ default: () => null }));
 
 const overview = {
   course: "Fizyka",
@@ -63,7 +61,7 @@ describe("Home", () => {
     renderHome();
     const sources = await screen.findByRole("region", { name: "Sources" });
     expect(within(sources).getByText("Optyka")).toBeInTheDocument();
-    expect(within(screen.getByRole("region", { name: "Chats" })).getByText(/ruch/)).toBeInTheDocument();
+    expect(within(screen.getByRole("region", { name: "Recent answers" })).getByText(/ruch/)).toBeInTheDocument();
     expect(within(screen.getByRole("region", { name: "Cards" })).getByText("3 cards")).toBeInTheDocument();
     expect(within(screen.getByRole("region", { name: "Deadlines" })).getByText(/Kolokwium/)).toBeInTheDocument();
     expect(within(screen.getByRole("region", { name: "Repos" })).getByText(/me\/projekt/)).toBeInTheDocument();

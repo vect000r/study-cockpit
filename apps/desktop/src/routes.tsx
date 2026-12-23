@@ -7,10 +7,12 @@ import Deadlines from "./pages/Deadlines";
 import Home from "./pages/Home";
 import Repos from "./pages/Repos";
 import Settings from "./pages/Settings";
+import Sources from "./pages/Sources";
 
 export const navItems = [
-  { path: "/", label: "Home" },
-  { path: "/chat", label: "Chat" },
+  { path: "/", label: "Today" },
+  { path: "/sources", label: "Sources" },
+  { path: "/chat", label: "Ask" },
   { path: "/cards", label: "Cards" },
   { path: "/deadlines", label: "Deadlines" },
   { path: "/repos", label: "Repos" },
@@ -23,6 +25,7 @@ export const appRoutes: RouteObject[] = [
     element: <App />,
     children: [
       { index: true, element: <Home /> },
+      { path: "sources", element: <Sources /> },
       { path: "chat", element: <Chat /> },
       { path: "cards", element: <Cards /> },
       { path: "deadlines", element: <Deadlines /> },

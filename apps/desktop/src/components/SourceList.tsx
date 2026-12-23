@@ -18,16 +18,31 @@ export default function SourceList({ course }: { course: string }) {
   }
   const list = sources.data ?? [];
   if (list.length === 0) {
-    return <p className="empty">No sources yet. Drop a file above to import it.</p>;
+    return <p className="empty">No sources yet. Drop files anywhere in the window to import them.</p>;
   }
   return (
-    <ul className="source-list" aria-label="Sources">
-      {list.map((source) => (
-        <li key={source.doc_id}>
-          <strong>{source.title}</strong>
-          <span>{source.pages === null ? source.source_file : `${source.pages} pages`}</span>
-        </li>
-      ))}
-    </ul>
+    <table className="source-list" aria-label="Sources">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Size</th>
+        </tr>
+      </thead>
+      <tbody>
+        {list.map((source) => (
+          <tr key={source.doc_id}>
+            <td>
+              <strong>{source.title}</strong>
+              <span className="hint"> {source.source_file}</span>
+            </td>
+            <td>
+              <span className="ext">{source.source_file.split(".").pop()?.toUpperCase() ?? ""}</span>
+            </td>
+            <td className="mono">{source.pages === null ? "" : `${source.pages} pages`}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
   );
 }
