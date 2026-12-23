@@ -52,6 +52,8 @@ def serve(port: Annotated[int, typer.Option(min=0, max=65535)] = 0) -> None:
         application,
         log_level=settings.log_level,
         access_log=False,
+        # Open event streams never finish on their own; do not wait for them on exit.
+        timeout_graceful_shutdown=1,
     )
     server = uvicorn.Server(config)
     stop_when_stdin_closes(server)

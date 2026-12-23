@@ -171,3 +171,18 @@ where
         Err(format!("uv sync exited with {status}"))
     }
 }
+
+pub const SIDECAR_BUILD: &str = env!("SIDECAR_BUILD");
+
+fn stamp_path(local_data: &Path) -> PathBuf {
+    venv_dir(local_data).join(".cockpit-build")
+}
+
+/// True when the installed environment was synced from a different sidecar build.
+pub fn is_stale(local_data: &Path, build: &str) -> bool {
+    std::fs::read_to_string(stamp_path(local_data)).map_or(true, |stamp| stamp.trim() != build)
+}
+
+pub fn write_stamp(local_data: &Path, build: &str) {
+    let _ = std::fs::write(stamp_path(local_data), build);
+}

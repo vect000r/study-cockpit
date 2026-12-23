@@ -11,7 +11,7 @@ use process_wrap::std::{ChildWrapper, CommandWrap, KillOnDrop};
 use serde::{Deserialize, Serialize};
 
 pub const READY_TIMEOUT: Duration = Duration::from_secs(60);
-pub const STOP_GRACE: Duration = Duration::from_secs(5);
+pub const STOP_GRACE: Duration = Duration::from_secs(3);
 const POLL_INTERVAL: Duration = Duration::from_millis(50);
 
 #[derive(Clone, Debug, PartialEq, Eq, Deserialize, Serialize)]
@@ -187,14 +187,16 @@ pub fn start(command: &LaunchCommand, timeout: Duration) -> Result<Running, Side
 
 pub struct SidecarState {
     local_data: PathBuf,
+    resource_dir: Option<PathBuf>,
     running: Mutex<Option<Running>>,
     info: Mutex<SidecarInfo>,
 }
 
 impl SidecarState {
-    pub fn new(local_data: PathBuf) -> Self {
+    pub fn new(local_data: PathBuf, resource_dir: Option<PathBuf>) -> Self {
         Self {
             local_data,
+            resource_dir,
             running: Mutex::new(None),
             info: Mutex::new(SidecarInfo::Starting),
         }
@@ -242,8 +244,28 @@ impl SidecarState {
                 *self.info.lock().expect("info lock") = setup;
                 return;
             }
+            self.refresh_environment(&path_var);
         }
         self.launch(Ok(launch_command(&self.local_data)), READY_TIMEOUT);
+    }
+
+    /// Re-syncs the installed environment after an app update changed the
+    /// bundled sidecar. A failed sync keeps the old environment running.
+    fn refresh_environment(&self, path_var: &std::ffi::OsStr) {
+        use crate::bootstrap::{
+            find_uv, is_stale, run_sync, sync_command, write_stamp, SIDECAR_BUILD,
+        };
+        let (Some(resources), Some(uv)) = (&self.resource_dir, find_uv(path_var, cfg!(windows)))
+        else {
+            return;
+        };
+        if !is_stale(&self.local_data, SIDECAR_BUILD) {
+            return;
+        }
+        let command = sync_command(&uv, &resources.join("sidecar"), &self.local_data);
+        if run_sync(&command, |_| ()).is_ok() {
+            write_stamp(&self.local_data, SIDECAR_BUILD);
+        }
     }
 
     pub fn fail(&self, message: String) {

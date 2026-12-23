@@ -11,7 +11,7 @@ use std::sync::Arc;
 use std::thread;
 
 use sidecar::{SidecarInfo, SidecarState};
-use tauri::{AppHandle, Emitter, Manager, RunEvent, State};
+use tauri::{AppHandle, Emitter, Manager, RunEvent, State, WindowEvent};
 
 #[tauri::command]
 fn sidecar_info(state: State<'_, Arc<SidecarState>>) -> SidecarInfo {
@@ -44,10 +44,17 @@ fn bootstrap_run(app: AppHandle, state: State<'_, Arc<SidecarState>>) {
     thread::spawn(move || {
         let outcome = sync_environment(&app);
         match outcome {
-            Ok(()) => state.restart(),
+            Ok(()) => {
+                bootstrap::write_stamp(&state_data(&app), bootstrap::SIDECAR_BUILD);
+                state.restart()
+            }
             Err(message) => state.fail(message),
         }
     });
+}
+
+fn state_data(app: &AppHandle) -> std::path::PathBuf {
+    app.path().app_local_data_dir().unwrap_or_default()
 }
 
 fn sync_environment(app: &AppHandle) -> Result<(), String> {
@@ -80,10 +87,24 @@ fn main() {
         ])
         .setup(|app| {
             let local_data = app.path().app_local_data_dir()?;
-            app.manage(Arc::new(SidecarState::new(local_data)));
+            let resource_dir = app.path().resource_dir().ok();
+            app.manage(Arc::new(SidecarState::new(local_data, resource_dir)));
             let state = Arc::clone(&app.state::<Arc<SidecarState>>());
             thread::spawn(move || state.restart());
             Ok(())
+        })
+        .on_window_event(|window, event| {
+            if let WindowEvent::CloseRequested { api, .. } = event {
+                // Hide at once and stop the sidecar off the UI thread, so the
+                // window never hangs on screen while the sidecar shuts down.
+                api.prevent_close();
+                let _ = window.hide();
+                let handle = window.app_handle().clone();
+                thread::spawn(move || {
+                    handle.state::<Arc<SidecarState>>().shutdown();
+                    handle.exit(0);
+                });
+            }
         })
         .build(tauri::generate_context!())
         .expect("failed to build Study Cockpit");

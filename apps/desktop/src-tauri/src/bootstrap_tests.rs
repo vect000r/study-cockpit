@@ -182,3 +182,14 @@ fn streams_progress_and_reports_failure() {
     };
     assert!(run_sync(&bad, |_| {}).is_err());
 }
+
+#[test]
+fn a_missing_or_different_stamp_is_stale() {
+    let root = std::env::temp_dir().join(format!("cockpit-stamp-{}", std::process::id()));
+    std::fs::create_dir_all(root.join("venv")).unwrap();
+    assert!(is_stale(&root, "abc"));
+    write_stamp(&root, "abc");
+    assert!(!is_stale(&root, "abc"));
+    assert!(is_stale(&root, "def"));
+    std::fs::remove_dir_all(&root).unwrap();
+}
