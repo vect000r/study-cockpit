@@ -48,7 +48,7 @@ describe("App shell", () => {
       const user = userEvent.setup();
       renderApp();
       await user.click(screen.getByRole("link", { name: label }));
-      expect(screen.getByRole("heading", { level: 1, name: label })).toBeInTheDocument();
+      expect(await screen.findByRole("heading", { level: 1, name: label }, { timeout: 5000 })).toBeInTheDocument();
       expect(screen.getByRole("link", { name: label })).toHaveAttribute("aria-current", "page");
     },
   );
@@ -62,7 +62,7 @@ describe("App shell", () => {
     expect(screen.getByRole("link", { name: "Today" })).toHaveFocus();
     await user.tab();
     await user.keyboard("{Enter}");
-    expect(screen.getByRole("heading", { level: 1, name: "Sources" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { level: 1, name: "Sources" }, { timeout: 5000 })).toBeInTheDocument();
   });
 
   it("shows a course placeholder and a new course button in the top bar", () => {

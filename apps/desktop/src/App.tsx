@@ -9,12 +9,13 @@ import { CourseProvider } from "./lib/course";
 import { getSidecarInfo, type SidecarInfo } from "./lib/sidecar";
 
 const POLL_MS = 2000;
+const READY_POLL_MS = 10_000;
 
 export default function App() {
   const info = useQuery({
     queryKey: ["sidecar-info"],
     queryFn: getSidecarInfo,
-    refetchInterval: POLL_MS,
+    refetchInterval: (query) => (query.state.data?.state === "ready" ? READY_POLL_MS : POLL_MS),
     retry: false,
   });
   const current = info.data;

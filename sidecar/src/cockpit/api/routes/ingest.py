@@ -63,18 +63,27 @@ def frame(job: Job) -> str:
     return f"event: job\ndata: {json.dumps(job.model_dump(mode='json'))}\n\n"
 
 
+KEEPALIVE_S = 15.0
+
+
 async def stream(jobs: JobQueue, until_idle: bool) -> AsyncIterator[str]:
     events = jobs.subscribe()
     try:
         for job in jobs.jobs():
             yield frame(job)
+        quiet = 0.0
         while not (until_idle and jobs.idle() and events.empty()):
+            # Short waits keep worker threads free, so the sidecar can exit promptly.
+            wait = 0.2 if until_idle else 1.0
             try:
-                job = await asyncio.to_thread(events.get, True, 0.2 if until_idle else 15)
+                job = await asyncio.to_thread(events.get, True, wait)
             except queue.Empty:
-                if not until_idle:
+                quiet += wait
+                if not until_idle and quiet >= KEEPALIVE_S:
+                    quiet = 0.0
                     yield ": keepalive\n\n"
                 continue
+            quiet = 0.0
             yield frame(job)
     finally:
         jobs.unsubscribe(events)

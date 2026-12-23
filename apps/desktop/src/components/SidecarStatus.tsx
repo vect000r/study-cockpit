@@ -10,6 +10,7 @@ const healthSchema = z.object({ status: z.literal("ok"), version: z.string() });
 type Status = "starting" | "setup" | "ok" | "failed";
 
 const POLL_MS = 2000;
+const READY_POLL_MS = 10_000;
 
 const LABELS: Record<Status, string> = {
   starting: "starting",
@@ -36,7 +37,7 @@ export default function SidecarStatus() {
   const status = useQuery({
     queryKey: ["sidecar-status"],
     queryFn: readStatus,
-    refetchInterval: POLL_MS,
+    refetchInterval: (query) => (query.state.data === "ok" ? READY_POLL_MS : POLL_MS),
     retry: false,
   });
   const restart = useMutation({

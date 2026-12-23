@@ -1,3 +1,4 @@
+import asyncio
 from collections import Counter
 from collections.abc import Awaitable, Callable
 from datetime import datetime
@@ -140,12 +141,21 @@ async def overview(course: str, request: Request) -> Overview:
         today = datetime.now().astimezone().date()
         return ReposPart(entries=with_deadlines(entries, rows, today))
 
+    # The parts are independent; load them concurrently so one slow part
+    # (calendar, GitHub) does not add up with the others.
+    parts = await asyncio.gather(
+        guarded(sources, lambda code: SourcesPart(error=code)),
+        guarded(chats, lambda code: ChatsPart(error=code)),
+        guarded(cards, lambda code: CardsPart(error=code)),
+        guarded(deadlines, lambda code: DeadlinesPart(error=code)),
+        guarded(repos, lambda code: ReposPart(error=code)),
+    )
     return Overview(
         course=course,
         title=found.title,
-        sources=await guarded(sources, lambda code: SourcesPart(error=code)),
-        chats=await guarded(chats, lambda code: ChatsPart(error=code)),
-        cards=await guarded(cards, lambda code: CardsPart(error=code)),
-        deadlines=await guarded(deadlines, lambda code: DeadlinesPart(error=code)),
-        repos=await guarded(repos, lambda code: ReposPart(error=code)),
+        sources=parts[0],
+        chats=parts[1],
+        cards=parts[2],
+        deadlines=parts[3],
+        repos=parts[4],
     )

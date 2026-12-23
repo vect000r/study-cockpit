@@ -1,13 +1,18 @@
+import { lazy, Suspense, type ReactNode } from "react";
 import type { RouteObject } from "react-router-dom";
 
 import App from "./App";
-import Cards from "./pages/Cards";
-import Chat from "./pages/Chat";
-import Deadlines from "./pages/Deadlines";
+const Cards = lazy(() => import("./pages/Cards"));
+const Chat = lazy(() => import("./pages/Chat"));
+const Deadlines = lazy(() => import("./pages/Deadlines"));
 import Home from "./pages/Home";
-import Repos from "./pages/Repos";
-import Settings from "./pages/Settings";
-import Sources from "./pages/Sources";
+const Repos = lazy(() => import("./pages/Repos"));
+const Settings = lazy(() => import("./pages/Settings"));
+const Sources = lazy(() => import("./pages/Sources"));
+
+function page(element: ReactNode) {
+  return <Suspense fallback={<p className="empty">Loading…</p>}>{element}</Suspense>;
+}
 
 export const navItems = [
   { path: "/", label: "Today" },
@@ -25,12 +30,12 @@ export const appRoutes: RouteObject[] = [
     element: <App />,
     children: [
       { index: true, element: <Home /> },
-      { path: "sources", element: <Sources /> },
-      { path: "chat", element: <Chat /> },
-      { path: "cards", element: <Cards /> },
-      { path: "deadlines", element: <Deadlines /> },
-      { path: "repos", element: <Repos /> },
-      { path: "settings", element: <Settings /> },
+      { path: "sources", element: page(<Sources />) },
+      { path: "chat", element: page(<Chat />) },
+      { path: "cards", element: page(<Cards />) },
+      { path: "deadlines", element: page(<Deadlines />) },
+      { path: "repos", element: page(<Repos />) },
+      { path: "settings", element: page(<Settings />) },
     ],
   },
 ];
