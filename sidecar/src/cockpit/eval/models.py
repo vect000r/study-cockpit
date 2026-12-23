@@ -45,4 +45,7 @@ class GoldenSet(BaseModel):
     items: list[GoldenItem]
 
     def by_id(self, item_id: str) -> GoldenItem:
-        return next(item for item in self.items if item.id == item_id)
+        for item in self.items:
+            if item.id == item_id:
+                return item
+        raise KeyError(item_id)
