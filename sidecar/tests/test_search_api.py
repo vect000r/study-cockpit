@@ -47,7 +47,7 @@ def test_finished_ingest_is_indexed(tmp_path: Path) -> None:
     api.post("/ingest", headers=auth, json={"course": "Fizyka", "paths": [str(note)]})
     for _ in range(60):
         status = api.get("/index/status", headers=auth).json()
-        if status["documents"] == 1:
+        if status["documents"] == 1 and status["chunks"] >= 1:
             break
         time.sleep(0.2)
     assert status["documents"] == 1 and status["chunks"] >= 1
