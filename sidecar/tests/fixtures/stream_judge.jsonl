@@ -1,0 +1,2 @@
+{"type":"system","subtype":"init","session_id":"s-1"}
+{"type":"result","subtype":"success","is_error":false,"result":"{\"answers_question\": 4, \"agrees_with_reference\": 5}","session_id":"s-1","usage":{"input_tokens":3,"output_tokens":2}}

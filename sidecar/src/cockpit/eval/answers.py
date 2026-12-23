@@ -1,5 +1,7 @@
+import os
 import shutil
-from collections.abc import AsyncIterator, Callable
+from collections.abc import AsyncIterator, Callable, Iterator
+from contextlib import contextmanager
 from pathlib import Path
 
 from pydantic import BaseModel
@@ -9,7 +11,7 @@ from cockpit.chat.service import ChatService
 from cockpit.chat.state import ChatStore
 from cockpit.citations.models import AnswerResult
 from cockpit.citations.normalise import normalise
-from cockpit.config.store import Config
+from cockpit.config.store import Config, ConfigStore
 from cockpit.eval.models import GoldenItem
 from cockpit.index.embedder import Embedder
 from cockpit.index.indexer import Indexer
@@ -17,11 +19,18 @@ from cockpit.index.search import Hit, search
 from cockpit.index.service import IndexService
 from cockpit.index.sources import source_items
 from cockpit.llm.backend import ChatBackend, ChatEvent, Final
+from cockpit.llm.claude_cli import ClaudeCliBackend, RunLimiter
 from cockpit.settings import Settings
 from cockpit.vault.courses import list_courses, read_front_matter
 
 BackendMaker = Callable[[GoldenItem, "EvalSession"], ChatBackend]
 EVAL_MODEL = "eval"
+DATA_DIR_ENV = "COCKPIT_DATA_DIR"
+
+
+def claude_backend_maker(settings: Settings, limiter: RunLimiter | None = None) -> BackendMaker:
+    shared = limiter or RunLimiter(settings.chat_runs_per_hour)
+    return lambda _item, session: ClaudeCliBackend(settings, lambda: session.vault, shared)
 
 
 class ItemRun(BaseModel):
@@ -57,12 +66,17 @@ class EvalSession:
         embedder: Embedder,
         make_backend: BackendMaker,
         settings: Settings | None = None,
+        model: str = EVAL_MODEL,
+        models_from: Path | None = None,
     ) -> None:
         self.vault = workdir / "vault"
         shutil.copytree(source_vault, self.vault)
         data_dir = workdir / "data"
         self.settings = settings or Settings(data_dir=data_dir, vault_path=self.vault)
-        self.config = Config(vault_path=self.vault, embedding_model=EVAL_MODEL)
+        self.config = Config(vault_path=self.vault, embedding_model=model)
+        ConfigStore(self.settings.data_dir).save(self.config)
+        if models_from is not None and models_from.is_dir():
+            (self.settings.data_dir / "models").symlink_to(models_from, target_is_directory=True)
         self.embedder = embedder
         self.make_backend = make_backend
         self.current: GoldenItem | None = None
@@ -70,6 +84,18 @@ class EvalSession:
         self.index = IndexService(self.settings, lambda: self.config, lambda _model: embedder)
         self.chat = ChatService(self.index, self.backend, ChatStore(self.settings.data_dir))
         self.build_index()
+
+    @contextmanager
+    def activate(self) -> Iterator[None]:
+        previous = os.environ.get(DATA_DIR_ENV)
+        os.environ[DATA_DIR_ENV] = str(self.settings.data_dir)
+        try:
+            yield
+        finally:
+            if previous is None:
+                os.environ.pop(DATA_DIR_ENV, None)
+            else:
+                os.environ[DATA_DIR_ENV] = previous
 
     def backend(self) -> ChatBackend:
         if self.current is None:
