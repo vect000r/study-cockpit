@@ -22,6 +22,11 @@ def test_threshold_is_the_corrected_order_statistic() -> None:
     assert conformal.conformal_threshold(values, 0.8) == 2.0
 
 
+def test_rank_is_not_pushed_up_by_float_rounding() -> None:
+    values = [float(value) for value in range(1, 10)]
+    assert conformal.conformal_threshold(values, 0.7) == 3.0
+
+
 def test_threshold_is_clamped_to_the_largest_score() -> None:
     assert conformal.conformal_threshold([1.0, 2.0], 0.01) == 2.0
 
