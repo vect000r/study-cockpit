@@ -36,3 +36,12 @@ def reciprocal_rank(ranked: Ranked, expected: Collection[Target]) -> float:
 
 def mean(values: Sequence[float]) -> float:
     return sum(values) / len(values) if values else 0.0
+
+
+def auroc(scores: Sequence[float], positives: Sequence[bool]) -> float | None:
+    high = [score for score, positive in zip(scores, positives, strict=True) if positive]
+    low = [score for score, positive in zip(scores, positives, strict=True) if not positive]
+    if not high or not low:
+        return None
+    wins = sum((a > b) + 0.5 * (a == b) for a in high for b in low)
+    return wins / (len(high) * len(low))

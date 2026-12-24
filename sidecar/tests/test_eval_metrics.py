@@ -77,3 +77,30 @@ def test_hit_at_rank_matches_first_relevant(ranked, expected) -> None:
     rank = metrics.first_relevant_rank(ranked, expected)
     for k in range(1, len(ranked) + 1):
         assert metrics.hit_at_k(ranked, expected, k) == (1.0 if rank and rank <= k else 0.0)
+
+
+def test_auroc_hand_worked() -> None:
+    assert metrics.auroc([0.9, 0.8, 0.3, 0.1], [True, False, True, False]) == 0.75
+    assert metrics.auroc([0.9, 0.8, 0.2, 0.1], [True, True, False, False]) == 1.0
+    assert metrics.auroc([0.1, 0.2, 0.8, 0.9], [True, True, False, False]) == 0.0
+
+
+def test_auroc_counts_ties_as_half() -> None:
+    assert metrics.auroc([0.5, 0.5], [True, False]) == 0.5
+
+
+def test_auroc_needs_both_classes() -> None:
+    assert metrics.auroc([0.1, 0.2], [True, True]) is None
+    assert metrics.auroc([], []) is None
+
+
+@given(st.lists(st.tuples(st.floats(0, 1), st.booleans()), min_size=2, max_size=30))
+def test_auroc_flips_when_scores_are_negated(pairs) -> None:
+    values = [value for value, _ in pairs]
+    labels = [label for _, label in pairs]
+    forward = metrics.auroc(values, labels)
+    backward = metrics.auroc([-value for value in values], labels)
+    if forward is None:
+        assert backward is None
+    else:
+        assert forward + backward == pytest.approx(1.0)
