@@ -8,6 +8,8 @@ from pathlib import Path
 from pydantic import BaseModel
 
 from cockpit.eval import index_fixture
+from cockpit.eval.acse_eval import AcseEval, AcseOptions, evaluate_acse
+from cockpit.eval.acse_samplers import BackendSampler, MockSampler
 from cockpit.eval.answer_eval import AnswerEval, evaluate_answers
 from cockpit.eval.answers import BackendMaker, EvalSession, claude_backend_maker
 from cockpit.eval.golden import load_golden
@@ -32,6 +34,8 @@ class EvalOptions(BaseModel):
     judge: bool = False
     ks: tuple[int, ...] = DEFAULT_KS
     limit: int | None = None
+    acse: bool = False
+    samples: int = 10
 
 
 class RunMeta(BaseModel):
@@ -51,6 +55,7 @@ class EvalResults(BaseModel):
     meta: RunMeta
     retrieval: RetrievalResult
     answers: AnswerEval
+    acse: AcseEval | None = None
 
 
 def git_sha() -> str:
@@ -103,6 +108,16 @@ async def run_eval(options: EvalOptions) -> EvalResults:
         judge = judge_backend(session, limiter) if options.judge else None
         with session.activate():
             answers = await evaluate_answers(session, golden.items, options.limit, judge)
+            acse = None
+            if options.acse:
+                sampler = BackendSampler(session) if real else MockSampler(golden.items)
+                acse = await evaluate_acse(
+                    golden.items,
+                    sampler,
+                    embedder,
+                    AcseOptions(samples=options.samples),
+                    options.limit,
+                )
     meta = RunMeta(
         git_sha=git_sha(),
         date=datetime.now(UTC).isoformat(timespec="seconds"),
@@ -114,7 +129,7 @@ async def run_eval(options: EvalOptions) -> EvalResults:
         golden_sha256=file_hash(options.golden),
         limit=options.limit,
     )
-    return EvalResults(meta=meta, retrieval=retrieval, answers=answers)
+    return EvalResults(meta=meta, retrieval=retrieval, answers=answers, acse=acse)
 
 
 def run_eval_sync(options: EvalOptions) -> EvalResults:

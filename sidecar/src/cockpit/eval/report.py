@@ -1,3 +1,4 @@
+from cockpit.eval.acse_eval import AcseEval
 from cockpit.eval.baseline import RECALL_K, Change, headline
 from cockpit.eval.retrieval import Aggregate
 from cockpit.eval.runner import EvalResults
@@ -75,6 +76,26 @@ def breakdown(title: str, groups: dict[str, Aggregate]) -> list[str]:
     return [*lines, ""]
 
 
+def percent(value: float | None) -> str:
+    return ABSENT if value is None else f"{value:.0%}"
+
+
+def acse_section(acse: AcseEval) -> list[str]:
+    return [
+        "## ACSE",
+        "",
+        "| Measure | Value |",
+        "| --- | --- |",
+        f"| AUROC of adjusted uncertainty against errors | {number(acse.auroc)} |",
+        f"| Questions scored | {acse.scored} with {acse.samples} samples each |",
+        f"| Returned answer correct | {percent(acse.correct_rate)} |",
+        f"| Accepted at alpha {acse.alpha} | {percent(acse.accept_rate)} |",
+        f"| Error rate among accepted | {percent(acse.selective_risk)} |",
+        f"| Mean prediction set size | {number(acse.mean_set_size)} |",
+        "",
+    ]
+
+
 def render(results: EvalResults, changes: list[Change] | None = None) -> str:
     current = headline(results)
     by_metric = {change.metric: change for change in changes or []}
@@ -95,6 +116,8 @@ def render(results: EvalResults, changes: list[Change] | None = None) -> str:
     lines.append("")
     lines += breakdown("By language", results.retrieval.by_lang)
     lines += breakdown("By tag", results.retrieval.by_tag)
+    if results.acse is not None:
+        lines += acse_section(results.acse)
     lines += ["## Worst items", ""]
     worst = worst_items(results)
     lines += [f"- {item_id}: {'; '.join(reasons)}" for item_id, reasons in worst] or ["- none"]
