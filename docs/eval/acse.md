@@ -100,4 +100,4 @@ Points the paper does not fix. We chose a reading and wrote it down here.
 - `κ` and `τ_ref` are computed on the calibration questions only. Our eval uses all its questions for this, see Limitations.
 - The weights are fixed and equal. The paper says they are a design choice and reports a sensitivity study. `AcseParams` accepts other weights, but the CLI does not expose them.
 - The toy example in the introduction (9 of 10 answers "Sydney", mean cluster weights 0.87 and 0.13, `u = 0.55`) cannot be reproduced with eq 7 to 10. Two orthogonal meanings with 9 and 1 answers give weights of about 0.63 and 0.37 and `u` of about 0.95 by our calculation. We take the toy example as an illustration only.
-- The paper reports AUROC against its own correctness labels and models (for example 0.88 on TriviaQA with Llama-3-8B). Our numbers come from a 36-question study set and are not comparable.
+- The paper reports AUROC against its own correctness labels and models (for example 0.88 on TriviaQA with Mistral-7B). Our numbers come from a 36-question study set and are not comparable.
