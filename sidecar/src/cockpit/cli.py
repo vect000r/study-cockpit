@@ -77,6 +77,8 @@ def evaluate(
     model: Annotated[str, typer.Option()] = DEFAULT_MODEL,
     backend: Annotated[str, typer.Option()] = "mock",
     judge: Annotated[bool, typer.Option("--judge")] = False,
+    acse: Annotated[bool, typer.Option("--acse")] = False,
+    samples: Annotated[int, typer.Option("--samples")] = 10,
     k: Annotated[str, typer.Option("--k")] = "1,3,5,8",
     limit: Annotated[int | None, typer.Option()] = None,
     out: Annotated[Path | None, typer.Option()] = None,
@@ -95,6 +97,8 @@ def evaluate(
         model=model,
         backend=backend,
         judge=judge,
+        acse=acse,
+        samples=samples,
         ks=ks,
         limit=limit,
     )

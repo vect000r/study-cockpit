@@ -4,6 +4,7 @@ from pathlib import Path
 
 from cockpit.eval import baseline as baselines
 from cockpit.eval import report
+from cockpit.eval.acse_eval import MIN_SAMPLES
 from cockpit.eval.golden import load_golden
 from cockpit.eval.runner import EvalOptions, run_eval_sync, write_results
 
@@ -36,6 +37,12 @@ def expected_runs(options: EvalOptions) -> int:
     return count if options.limit is None else min(count, max(0, options.limit))
 
 
+def expected_acse_runs(options: EvalOptions) -> int:
+    items = load_golden(options.golden).items
+    chosen = items if options.limit is None else items[: max(0, options.limit)]
+    return sum(item.answerable for item in chosen) * options.samples
+
+
 def needs_confirmation(options: EvalOptions) -> list[str]:
     runs = expected_runs(options)
     lines = []
@@ -43,6 +50,8 @@ def needs_confirmation(options: EvalOptions) -> list[str]:
         lines.append(f"--backend claude starts about {runs} claude CLI runs")
     if options.judge:
         lines.append(f"--judge starts about {runs} more claude CLI runs")
+    if options.acse and options.backend == "claude":
+        lines.append(f"--acse starts about {expected_acse_runs(options)} more claude CLI runs")
     return lines
 
 
@@ -60,6 +69,9 @@ def execute(
 ) -> int:
     if options.embedder not in EMBEDDERS or options.backend not in BACKENDS:
         echo(f"embedder must be one of {EMBEDDERS} and backend one of {BACKENDS}")
+        return USAGE_ERROR
+    if options.acse and options.samples < MIN_SAMPLES:
+        echo(f"--samples must be at least {MIN_SAMPLES}")
         return USAGE_ERROR
     warnings = needs_confirmation(options)
     if warnings and not yes:
