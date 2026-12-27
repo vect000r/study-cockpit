@@ -6,7 +6,7 @@ requires-python = ">=3.12,<3.14"
 license = "MIT"
 dependencies = [
     "beautifulsoup4>=4.12",
-    "fastapi>=0.115",
+    "fastapi>=0.168.4",
     "genanki>=0.13.1",
     "httpx>=0.28",
     "keyring>=25.7.0",
